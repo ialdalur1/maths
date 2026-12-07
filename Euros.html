@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Juega con euros</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: alegre y claro, un juego de aula para practicar con dinero.
+   IDEA: una mesa de caja: a la izquierda el cajón con monedas y billetes, a la derecha el mostrador.
+   PICTURE: las monedas y billetes dibujados con su color y tamaño relativo reales.
+   COLOUR and TYPE: azul europeo #003399 dominante, blanco, amarillo estrella #ffcc00 de acento; Archivo.
+   LAYOUT: dos columnas (cajón | mostrador); en móvil se apila mostrador arriba, cajón abajo. */
+:root{color-scheme:light dark;--bg:light-dark(#eef2fb,#0a1330);--card:light-dark(#fff,#111d45);--ink:light-dark(#0d1633,#eef2ff);--soft:light-dark(#5a6687,#a6b2d6);--eu:#003399;--star:#ffcc00;--ok:#14915a;--bad:#d23a3a;--line:light-dark(#d6ddef,#24336b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2{margin:0;line-height:1.1}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--star);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<!-- Botón para volver al inicio (index.html). Se oculta si el juego ya está abierto dentro del inicio. -->
+<style>
+.home-bar{padding:10px max(4vw,14px) 0;max-width:1240px;margin:0 auto}
+.home-btn{display:inline-flex;align-items:center;gap:8px;background:#ffb703;color:#23203a;text-decoration:none;border-radius:999px;padding:4px 18px 4px 6px;min-height:46px;font:800 18px/1 "Baloo 2",system-ui,sans-serif;box-shadow:0 3px 0 #c98a00}
+.home-btn:hover{filter:brightness(1.05)}
+.home-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #c98a00}
+.home-btn:focus-visible{outline:4px solid #2f6fe4;outline-offset:3px}
+.home-btn svg{width:34px;height:34px;flex:none}
+</style>
+<nav class="home-bar" id="homeBar"><a class="home-btn" href="index.html" target="_top"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#fff"/><path d="M8 17l8-7 8 7M11 15v8h10v-8" stroke="#23203a" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="homeTxt">Inicio</span></a></nav>
+<script>
+(function(){
+  if(window.top!==window){document.getElementById('homeBar').hidden=true;return}
+  var W={es:'Inicio',en:'Home',eu:'Hasiera'},el=document.getElementById('homeTxt');
+  function upd(){el.textContent=W[(document.documentElement.lang||'es').slice(0,2)]||W.es}
+  new MutationObserver(upd).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  document.addEventListener('DOMContentLoaded',upd);upd();
+})();
+</script>
+
+<style>
+header{background:var(--eu);color:#fff;padding:18px max(4vw,16px);display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;justify-content:space-between}
+header h1{font-size:clamp(24px,3vw,32px);font-weight:800;display:flex;align-items:center;gap:12px}
+.stars{width:40px;height:40px;flex:none}
+.lvl{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.lvl span{font-size:14px;opacity:.85;margin-right:4px}
+.lvl button{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.45);border-radius:999px;padding:8px 14px;min-height:44px;font-size:15px}
+.lvl button[aria-pressed=true]{background:var(--star);border-color:var(--star);color:#0d1633;font-weight:600}
+.score{font-size:15px;opacity:.9}
+</style>
+<header>
+  <h1><svg class="stars" viewBox="-50 -50 100 100" aria-hidden="true"><g id="st" fill="#ffcc00"></g></svg><span data-i18n="title">Juega con euros</span></h1>
+  <div class="lvl" role="group" id="langs" aria-label="Idioma">
+    <span data-i18n="lang">Idioma:</span>
+    <button type="button" data-lang="es" aria-pressed="true">Castellano</button>
+    <button type="button" data-lang="en" aria-pressed="false">English</button>
+    <button type="button" data-lang="eu" aria-pressed="false">Euskara</button>
+  </div>
+  <div class="lvl" role="group" id="levels" aria-label="Nivel">
+    <span data-i18n="level">Nivel:</span>
+    <button type="button" data-max="1000" data-i18n="easy" aria-pressed="false">Fácil (hasta 10 €)</button>
+    <button type="button" data-max="10000" data-i18n="mid" aria-pressed="true">Medio (hasta 100 €)</button>
+    <button type="button" data-max="100000" data-i18n="hard" aria-pressed="false">Difícil (hasta 1.000 €)</button>
+  </div>
+  <div class="score" id="score">Aciertos: 0</div>
+</header>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(16px,2.5vw,32px);padding:clamp(16px,3vw,36px) max(4vw,16px);max-width:1400px;margin:0 auto}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:clamp(16px,2vw,24px)}
+.panel h2{font-size:18px;font-weight:600;margin-bottom:14px;color:var(--soft)}
+.coins{display:flex;flex-wrap:wrap;align-items:center;gap:14px 16px;margin-bottom:28px}
+.bills{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px}
+.pick{background:none;border:0;padding:4px;border-radius:12px;transition:transform .12s}
+.pick:hover{transform:translateY(-3px)}
+.pick:active{transform:scale(.94)}
+/* Monedas */
+.coin{display:block;overflow:visible;filter:drop-shadow(0 3px 3px rgba(0,0,0,.4))}
+/* Billetes */
+.bill{display:block;border-radius:5px;overflow:hidden;box-shadow:0 3px 6px rgba(0,0,0,.28)}
+</style>
+<svg id="billdefs" width="0" height="0" style="position:absolute" aria-hidden="true"></svg>
+<main>
+<section class="panel" aria-labelledby="h-caja">
+  <h2 id="h-caja" data-i18n="coins">Monedas</h2>
+  <div class="coins" id="coins"></div>
+  <h2 data-i18n="bills">Billetes</h2>
+  <div class="bills" id="bills"></div>
+</section>
+
+<style>
+.counter{display:flex;flex-direction:column;gap:18px}
+.target{background:var(--eu);color:#fff;border-radius:20px;padding:22px 24px;position:relative;overflow:hidden}
+.target p{margin:0;font-size:16px;opacity:.85}
+.target .amt{font-size:clamp(44px,7vw,72px);font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap}
+.status{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;justify-content:space-between}
+.sum{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.sum span{white-space:nowrap}
+.msg{font-weight:600;font-size:16px;color:var(--soft)}
+.msg.over{color:var(--bad)}.msg.win{color:var(--ok)}
+.bar{height:14px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar div{height:100%;width:0;background:var(--star);border-radius:99px;transition:width .25s,background .25s}
+.tray{min-height:170px;display:flex;flex-wrap:wrap;align-content:flex-start;align-items:center;gap:10px;padding:14px;border:2px dashed var(--line);border-radius:16px}
+.tray:empty::before{content:attr(data-empty);color:var(--soft);font-size:15px;margin:auto;text-align:center;max-width:32ch}
+.tray .pick.new{animation:pop .22s ease-out}
+.tray .pick{border-radius:14px;outline:3px solid transparent;outline-offset:1px}
+.tray .pick.sel{outline-color:var(--star);background:color-mix(in srgb,var(--star) 28%,transparent);transform:translateY(-4px)}
+.seltools{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.selinfo{flex:1 1 100%;font-size:15px;color:var(--soft)}
+.btn.sel{border-color:var(--star)}
+@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+.actions{display:flex;flex-wrap:wrap;gap:10px}
+.btn{min-height:48px;padding:10px 20px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-weight:600}
+.btn.main{background:var(--ok);border-color:var(--ok);color:#fff;font-size:18px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.done .target{background:var(--ok)}
+.done .bar div{background:var(--ok)}
+.done #coins .pick,.done #bills .pick{pointer-events:none;opacity:.55}
+@media(max-width:760px){main{grid-template-columns:1fr}.counter{order:-1}}
+</style>
+<section class="panel counter" id="counter" aria-labelledby="h-pago">
+  <div class="target">
+    <p id="h-pago" data-i18n="pay">Paga exactamente</p>
+    <div class="amt" id="amt">0,00 €</div>
+  </div>
+  <div class="status">
+    <div class="sum"><span data-i18n="sofar">Llevas:</span> <span id="sum">0,00 €</span></div>
+    <div class="msg" id="msg" aria-live="polite"></div>
+  </div>
+  <div class="bar" aria-hidden="true"><div id="bar"></div></div>
+  <div class="tray" id="tray"></div>
+  <div class="seltools">
+    <div class="selinfo" id="selinfo" aria-live="polite"></div>
+    <button class="btn sel" id="group" type="button" data-i18n="group" disabled>Agrupar</button>
+    <button class="btn sel" id="split" type="button" data-i18n="split" disabled>Dividir</button>
+    <button class="btn sel" id="delsel" type="button" data-i18n="delsel" disabled>Eliminar seleccionadas</button>
+  </div>
+  <div class="actions">
+    <button class="btn main" id="next" type="button" data-i18n="next" disabled>Nueva cantidad</button>
+    <button class="btn" id="undo" type="button" data-i18n="undo">Quitar la última</button>
+    <button class="btn" id="clear" type="button" data-i18n="clear">Vaciar</button>
+  </div>
+</section>
+</main>
+
+<script>
+{
+// Valores en céntimos para evitar errores de decimales
+const COINS=[
+  {v:1,  d:16.25,m:'copper',       t:'1'},
+  {v:2,  d:18.75,m:'copper',       t:'2'},
+  {v:5,  d:21.25,m:'copper',       t:'5'},
+  {v:10, d:19.75,m:'nordic-10',    t:'10'},
+  {v:20, d:22.25,m:'nordic-20',    t:'20'},
+  {v:50, d:24.25,m:'nordic-50',    t:'50'},
+  {v:100,d:23.25,m:'bimetallic-1e',t:'1'}, // 1 €: aro dorado, núcleo plateado
+  {v:200,d:25.75,m:'bimetallic-2e',t:'2'}  // 2 €: aro plateado, núcleo dorado
+];
+// Billetes de la serie Europa: medidas reales en mm, paleta de cada billete y su arco o ventana del anverso
+const BILLS=[
+  {v:500,wmm:120,hmm:62,light:'#e5e7eb',mid:'#cbd5e1',pri:'#334155',guil:'#475569',
+   arch:'<g transform="translate(215, 42)" stroke="#334155" fill="none"><rect x="10" y="135" width="160" height="12" fill="#94a3b8" stroke-width="1.2"/><rect x="22" y="45" width="38" height="90" fill="#cbd5e1" stroke-width="1.2"/><rect x="120" y="45" width="38" height="90" fill="#cbd5e1" stroke-width="1.2"/><path d="M 60 135 L 60 85 A 30 30 0 0 1 120 85 L 120 135" fill="#f8fafc" stroke-width="1.8"/><path d="M 66 135 L 66 86 A 24 24 0 0 1 114 86 L 114 135" stroke-width="0.9" stroke-dasharray="2,2"/><line x1="29" y1="48" x2="29" y2="132" stroke-width="2"/><line x1="53" y1="48" x2="53" y2="132" stroke-width="2"/><line x1="127" y1="48" x2="127" y2="132" stroke-width="2"/><line x1="151" y1="48" x2="151" y2="132" stroke-width="2"/><rect x="14" y="26" width="152" height="19" fill="#94a3b8" stroke-width="1.3"/><line x1="18" y1="33" x2="162" y2="33" stroke-width="0.8"/><polygon points="10,26 90,6 170,26" fill="#cbd5e1" stroke-width="1.4"/></g>'},
+  {v:1000,wmm:127,hmm:67,light:'#fee2e2',mid:'#fca5a5',pri:'#991b1b',guil:'#b91c1c',
+   arch:'<g transform="translate(215, 38)" stroke="#991b1b" fill="none"><rect x="16" y="138" width="148" height="10" fill="#fca5a5" stroke-width="1.2"/><rect x="26" y="24" width="128" height="114" fill="#fecaca" stroke-width="1.3"/><path d="M 42 138 L 42 82 A 48 48 0 0 1 138 82 L 138 138" fill="#fee2e2" stroke-width="1.6"/><path d="M 52 138 L 52 84 A 38 38 0 0 1 128 84 L 128 138" fill="#fef2f2" stroke-width="1.4"/><path d="M 62 138 L 62 86 A 28 28 0 0 1 118 86 L 118 138" fill="#ffffff" stroke-width="1.3"/><circle cx="90" cy="74" r="10" stroke-width="1.1"/><line x1="62" y1="86" x2="118" y2="86" stroke-width="1.4"/><line x1="47" y1="84" x2="47" y2="138" stroke-width="2"/><line x1="57" y1="86" x2="57" y2="138" stroke-width="2"/><line x1="123" y1="86" x2="123" y2="138" stroke-width="2"/><line x1="133" y1="84" x2="133" y2="138" stroke-width="2"/></g>'},
+  {v:2000,wmm:133,hmm:72,light:'#dbeafe',mid:'#93c5fd',pri:'#1e3a8a',guil:'#1d4ed8',
+   arch:'<g transform="translate(215, 32)" stroke="#1e3a8a" fill="none"><rect x="26" y="34" width="14" height="116" fill="#93c5fd" stroke-width="1.2"/><polygon points="26,34 33,10 40,34" fill="#60a5fa" stroke-width="1.2"/><rect x="140" y="34" width="14" height="116" fill="#93c5fd" stroke-width="1.2"/><polygon points="140,34 147,10 154,34" fill="#60a5fa" stroke-width="1.2"/><path d="M 40 150 L 40 75 Q 40 32 90 12 Q 140 32 140 75 L 140 150 Z" fill="#eff6ff" stroke-width="1.8"/><path d="M 48 150 L 48 77 Q 48 40 90 22 Q 132 40 132 77 L 132 150" stroke-width="1.1"/><circle cx="90" cy="54" r="18" fill="#dbeafe" stroke-width="1.3"/><circle cx="90" cy="54" r="7" stroke-width="1"/><line x1="72" y1="54" x2="108" y2="54" stroke-width="0.9"/><line x1="90" y1="36" x2="90" y2="72" stroke-width="0.9"/><line x1="90" y1="76" x2="90" y2="150" stroke-width="1.6"/><path d="M 52 150 L 52 96 Q 52 80 69 76 Q 86 80 86 96 L 86 150" stroke-width="1.1"/><path d="M 94 150 L 94 96 Q 94 80 111 76 Q 128 80 128 96 L 128 150" stroke-width="1.1"/></g>'},
+  {v:5000,wmm:140,hmm:77,light:'#ffedd5',mid:'#fdba74',pri:'#9a3412',guil:'#c2410c',
+   arch:'<g transform="translate(215, 34)" stroke="#9a3412" fill="none"><rect x="20" y="138" width="140" height="10" fill="#fdba74" stroke-width="1.3"/><rect x="28" y="34" width="124" height="104" fill="#ffedd5" stroke-width="1.4"/><polygon points="22,34 90,10 158,34" fill="#fed7aa" stroke-width="1.5"/><polygon points="36,31 90,15 144,31" stroke-width="0.9"/><rect x="34" y="38" width="12" height="100" fill="#fdba74" stroke-width="1.1"/><rect x="134" y="38" width="12" height="100" fill="#fdba74" stroke-width="1.1"/><path d="M 54 138 L 54 80 A 36 36 0 0 1 126 80 L 126 138 Z" fill="#fff7ed" stroke-width="1.6"/><line x1="90" y1="44" x2="90" y2="138" stroke-width="1.2"/><line x1="54" y1="86" x2="126" y2="86" stroke-width="1.2"/></g>'},
+  {v:10000,wmm:147,hmm:77,light:'#dcfce7',mid:'#86efac',pri:'#14532d',guil:'#15803d',
+   arch:'<g transform="translate(215, 30)" stroke="#14532d" fill="none"><path d="M 18 38 Q 45 10 78 24" stroke-width="2.4"/><path d="M 162 38 Q 135 10 102 24" stroke-width="2.4"/><ellipse cx="90" cy="22" rx="14" ry="10" fill="#bbf7d0" stroke-width="1.3"/><rect x="26" y="40" width="22" height="104" fill="#86efac" stroke-width="1.2"/><rect x="132" y="40" width="22" height="104" fill="#86efac" stroke-width="1.2"/><path d="M 33 42 Q 40 65 33 90 Q 26 115 33 142" stroke-width="1.4"/><path d="M 147 42 Q 140 65 147 90 Q 154 115 147 142" stroke-width="1.4"/><path d="M 54 144 L 54 84 A 36 36 0 0 1 126 84 L 126 144 Z" fill="#f0fdf4" stroke-width="1.7"/><rect x="16" y="144" width="148" height="9" fill="#4ade80" stroke-width="1.3"/></g>'},
+  {v:20000,wmm:153,hmm:77,light:'#fef9c3',mid:'#fde047',pri:'#713f12',guil:'#a16207',
+   arch:'<g transform="translate(215, 32)" stroke="#713f12" fill="none"><path d="M 22 146 L 22 78 A 68 62 0 0 1 158 78 L 158 146 Z" fill="#fefce8" stroke-width="2"/><path d="M 32 146 L 32 80 A 58 52 0 0 1 148 80 L 148 146" stroke-width="1.2"/><line x1="90" y1="16" x2="90" y2="146" stroke-width="1.3"/><line x1="90" y1="78" x2="36" y2="38" stroke-width="1"/><line x1="90" y1="78" x2="144" y2="38" stroke-width="1"/><line x1="22" y1="78" x2="158" y2="78" stroke-width="1.3"/><line x1="22" y1="112" x2="158" y2="112" stroke-width="1.1"/><circle cx="90" cy="52" r="14" stroke-width="1.2" stroke-dasharray="3,2"/><rect x="14" y="146" width="152" height="8" fill="#eab308" stroke-width="1.3"/></g>'},
+  {v:50000,wmm:160,hmm:82,light:'#f3e8ff',mid:'#d8b4fe',pri:'#581c87',guil:'#7e22ce',
+   arch:'<g transform="translate(215, 28)" stroke="#581c87" fill="none"><rect x="24" y="34" width="44" height="116" fill="#e9d5ff" stroke-width="1.4"/><rect x="68" y="14" width="52" height="136" fill="#faf5ff" stroke-width="1.6"/><rect x="120" y="48" width="38" height="102" fill="#e9d5ff" stroke-width="1.4"/><line x1="38" y1="34" x2="38" y2="150" stroke-width="0.9"/><line x1="53" y1="34" x2="53" y2="150" stroke-width="0.9"/><line x1="85" y1="14" x2="85" y2="150" stroke-width="1.1"/><line x1="103" y1="14" x2="103" y2="150" stroke-width="1.1"/><line x1="138" y1="48" x2="138" y2="150" stroke-width="0.9"/><line x1="24" y1="62" x2="158" y2="62" stroke-width="1"/><line x1="24" y1="90" x2="158" y2="90" stroke-width="1"/><line x1="24" y1="118" x2="158" y2="118" stroke-width="1"/><rect x="16" y="150" width="148" height="7" fill="#a855f7" stroke-width="1.3"/></g>'}
+];
+// Estrellas de la bandera de la UE dispuestas en círculo
+const ring=(cx,cy,r,s,f)=>Array.from({length:12},(_,i)=>{const a=(i*30-90)*Math.PI/180;return `<circle cx="${(cx+r*Math.cos(a)).toFixed(1)}" cy="${(cy+r*Math.sin(a)).toFixed(1)}" r="${s}" fill="${f}"/>`}).join('');
+// Definiciones compartidas (degradados y tramas) para que cada billete no repita ids
+document.getElementById('billdefs').innerHTML=`<defs>
+<linearGradient id="emerald" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#047857"/><stop offset=".33" stop-color="#10b981"/><stop offset=".75" stop-color="#0284c7"/><stop offset="1" stop-color="#1e3a8a"/></linearGradient>
+<linearGradient id="holo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d2dce6"/><stop offset=".18" stop-color="#fff"/><stop offset=".32" stop-color="#82e6ff"/><stop offset=".48" stop-color="#f5a0ff"/><stop offset=".64" stop-color="#fff08c"/><stop offset=".8" stop-color="#8cffc3"/><stop offset="1" stop-color="#c8d4e1"/></linearGradient>
+${BILLS.map(b=>`<linearGradient id="bf${b.v}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f8f6f0"/><stop offset=".32" stop-color="${b.light}"/><stop offset=".72" stop-color="${b.mid}"/><stop offset="1" stop-color="${b.light}"/></linearGradient>
+<pattern id="gu${b.v}" width="40" height="20" patternUnits="userSpaceOnUse"><path d="M0 10Q10 0 20 10T40 10M0 10Q10 20 20 10T40 10" fill="none" stroke="${b.guil}" stroke-width=".45" opacity=".24"/><circle cx="20" cy="10" r="3.5" fill="none" stroke="${b.guil}" stroke-width=".3" opacity=".18"/></pattern>
+<pattern id="mt${b.v}" width="60" height="10" patternUnits="userSpaceOnUse"><text x="0" y="7" font-size="4.2" font-family="monospace" fill="${b.pri}" opacity=".22">EURO ΕΥΡΩ ЕВРО ${b.v/100} BCE ECB</text></pattern>`).join('')}
+</defs>`;
+// Anverso del billete, dibujado una sola vez por valor
+BILLS.forEach(b=>{
+  const p=b.pri,n=b.v/100,f='font-family="Archivo,sans-serif"';
+  b.html=`<svg class="bill" viewBox="0 0 500 260" preserveAspectRatio="none" style="width:${Math.round(b.wmm*1.1)}px;height:${Math.round(b.hmm*1.1)}px" aria-hidden="true">
+<rect width="500" height="260" fill="url(#bf${b.v})"/><rect width="500" height="260" fill="url(#gu${b.v})"/>
+<rect x="135" y="18" width="240" height="224" fill="url(#mt${b.v})" opacity=".55"/>
+<g transform="translate(88,130)" opacity=".26" fill="none" stroke="${p}"><circle r="76" stroke-width="1.2" stroke-dasharray="3,2"/><circle r="64" stroke-width=".9"/><circle r="52" stroke-width="1.4" stroke-dasharray="6,3"/><circle r="38" stroke-width=".8"/></g>
+<g transform="translate(24,18)"><rect width="62" height="42" rx="2" fill="#003399" stroke="#fff" stroke-width=".6"/>${ring(31,21,9.5,1.35,'#ffcc00')}</g>
+<g transform="translate(96,25)" fill="${p}" ${f} font-weight="700" font-size="6.6"><text>BCE · ECB · ЕЦБ · EZB · EKP</text><text y="9">ΕΚΤ · EKB · BĊE · EBC</text></g>
+<g opacity=".45">${ring(295,118,86,2.2,p)}</g>
+${b.arch}
+<g transform="translate(178,224)" fill="${p}" ${f} font-weight="800" font-size="13.5" letter-spacing="1.8"><text>EURO</text><text x="54" font-size="12">ΕΥΡΩ</text><text x="104" font-size="12">ЕВРО</text></g>
+<text x="396" y="62" text-anchor="end" ${f} font-weight="800" font-size="52" fill="${p}" letter-spacing="-1.5">${n}</text>
+<text x="24" y="236" ${f} font-weight="900" font-size="60" letter-spacing="-2" fill="url(#emerald)" stroke="rgba(255,255,255,.45)" stroke-width=".7">${n}</text>
+<text x="404" y="244" text-anchor="end" ${f} font-weight="800" font-size="24" fill="${p}">${n}</text>
+<g><rect x="410" width="57" height="260" fill="url(#holo)" opacity=".85"/><circle cx="438.5" cy="40" r="15" fill="rgba(255,255,255,.3)" stroke="rgba(255,255,255,.8)"/><text x="438.5" y="45" text-anchor="middle" ${f} font-weight="900" font-size="13" fill="rgba(15,23,42,.8)">${n}</text><ellipse cx="438.5" cy="120" rx="18" ry="27" fill="rgba(255,255,255,.3)" stroke="rgba(255,255,255,.85)"/><text x="438.5" y="200" text-anchor="middle" ${f} font-weight="900" font-size="22" fill="rgba(15,23,42,.75)">€</text></g>
+</svg>`;
+});
+// Textos en los tres idiomas
+const T={
+  es:{loc:'es-ES',title:'Juega con euros',lang:'Idioma:',level:'Nivel:',easy:'Fácil (hasta 10 €)',mid:'Medio (hasta 100 €)',hard:'Difícil (hasta 1.000 €)',
+      score:'Aciertos: ',coins:'Monedas',bills:'Billetes',pay:'Paga exactamente',sofar:'Llevas:',next:'Nueva cantidad',undo:'Quitar la última',clear:'Vaciar',
+      empty:'Pulsa monedas y billetes para pagar la cantidad. Pulsa una pieza aquí para seleccionarla.',win:'¡Correcto! Cantidad exacta.',
+      over:x=>'Te has pasado '+x+'. Quita alguna pieza.',left:x=>'Te faltan '+x,add:x=>'Añadir '+x,del:x=>'Seleccionar '+x,paid:'Dinero pagado',
+      group:'Agrupar',split:'Dividir',delsel:'Eliminar seleccionadas',none:'Pulsa las piezas para seleccionarlas.',
+      sel:(n,x)=>'Seleccionadas: '+n+(n===1?' pieza':' piezas')+' ('+x+'). Pulsa en un hueco del cuadro para deseleccionar todo.'},
+  en:{loc:'en-IE',title:'Play with euros',lang:'Language:',level:'Level:',easy:'Easy (up to €10)',mid:'Medium (up to €100)',hard:'Hard (up to €1,000)',
+      score:'Correct: ',coins:'Coins',bills:'Banknotes',pay:'Pay exactly',sofar:'So far:',next:'New amount',undo:'Remove last',clear:'Clear',
+      empty:'Tap coins and banknotes to pay the amount. Tap a piece here to select it.',win:'Correct! Exact amount.',
+      over:x=>'You are '+x+' over. Remove a piece.',left:x=>x+' still to go',add:x=>'Add '+x,del:x=>'Select '+x,paid:'Money paid',
+      group:'Combine',split:'Split',delsel:'Delete selected',none:'Tap pieces to select them.',
+      sel:(n,x)=>'Selected: '+n+(n===1?' piece':' pieces')+' ('+x+'). Tap an empty spot in the box to deselect all.'},
+  eu:{loc:'eu-ES',title:'Jolastu euroekin',lang:'Hizkuntza:',level:'Maila:',easy:'Erraza (10 € arte)',mid:'Ertaina (100 € arte)',hard:'Zaila (1.000 € arte)',
+      score:'Asmatuak: ',coins:'Txanponak',bills:'Billeteak',pay:'Ordaindu zehazki',sofar:'Guztira:',next:'Kopuru berria',undo:'Kendu azkena',clear:'Hustu',
+      empty:'Sakatu txanponak eta billeteak kopurua ordaintzeko. Sakatu hemengo pieza bat hautatzeko.',win:'Zuzena! Kopuru zehatza.',
+      over:x=>'Soberan: '+x+'. Kendu piezaren bat.',left:x=>'Falta da: '+x,add:x=>'Gehitu '+x,del:x=>'Hautatu '+x,paid:'Ordaindutako dirua',
+      group:'Elkartu',split:'Zatitu',delsel:'Ezabatu hautatuak',none:'Sakatu piezak hautatzeko.',
+      sel:(n,x)=>'Hautatuak: '+n+' pieza ('+x+'). Sakatu laukiko leku huts batean dena desautatzeko.'}
+};
+let L=T.es,fmt;
+const eur=c=>fmt.format(c/100);
+const $=id=>document.getElementById(id);
+
+// Estrellas de la bandera europea
+$('st').innerHTML=Array.from({length:12},(_,i)=>{const a=i*Math.PI/6;return `<polygon transform="translate(${(38*Math.sin(a)).toFixed(1)} ${(-38*Math.cos(a)).toFixed(1)}) scale(7)" points="0,-1 .29,-.4 .95,-.31 .47,.15 .59,.81 0,.5 -.59,.81 -.47,.15 -.95,-.31 -.29,-.4"/>`}).join('');
+
+// ===== Monedas: cara común europea (contorno real, metal, mapa/globo, barras y estrellas) =====
+const COIN_DEFS=`
+<radialGradient id="copper-disc" cx="32%" cy="28%" r="72%"><stop offset="0" stop-color="#ffd2b8"/><stop offset=".22" stop-color="#f2a882"/><stop offset=".52" stop-color="#cf6f46"/><stop offset=".82" stop-color="#994220"/><stop offset="1" stop-color="#6e290e"/></radialGradient>
+<linearGradient id="copper-rim" x1=".12" y1=".1" x2=".88" y2=".9"><stop offset="0" stop-color="#fbd0b7"/><stop offset=".3" stop-color="#d87a52"/><stop offset=".7" stop-color="#9c4320"/><stop offset="1" stop-color="#e38d66"/></linearGradient>
+<linearGradient id="copper-relief" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe1cf"/><stop offset=".45" stop-color="#e68a60"/><stop offset="1" stop-color="#8c3b1e"/></linearGradient>
+<radialGradient id="nordic-disc" cx="32%" cy="28%" r="72%"><stop offset="0" stop-color="#fff6c2"/><stop offset=".24" stop-color="#f5d97e"/><stop offset=".55" stop-color="#d4a738"/><stop offset=".84" stop-color="#9e7418"/><stop offset="1" stop-color="#735109"/></radialGradient>
+<linearGradient id="nordic-rim" x1=".12" y1=".1" x2=".88" y2=".9"><stop offset="0" stop-color="#fff2b2"/><stop offset=".32" stop-color="#e2b646"/><stop offset=".72" stop-color="#9c7216"/><stop offset="1" stop-color="#ebd073"/></linearGradient>
+<linearGradient id="nordic-relief" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff9d6"/><stop offset=".48" stop-color="#ecc458"/><stop offset="1" stop-color="#8c6514"/></linearGradient>
+<radialGradient id="silver-disc" cx="32%" cy="28%" r="72%"><stop offset="0" stop-color="#fff"/><stop offset=".26" stop-color="#e4e9ef"/><stop offset=".56" stop-color="#b6bfc9"/><stop offset=".85" stop-color="#858f9b"/><stop offset="1" stop-color="#616a75"/></radialGradient>
+<linearGradient id="silver-rim" x1=".12" y1=".1" x2=".88" y2=".9"><stop offset="0" stop-color="#fff"/><stop offset=".32" stop-color="#cfd5dc"/><stop offset=".72" stop-color="#7b848f"/><stop offset="1" stop-color="#dfe5ec"/></linearGradient>
+<linearGradient id="silver-relief" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#d7dde4"/><stop offset="1" stop-color="#747d87"/></linearGradient>
+<radialGradient id="brass-disc" cx="32%" cy="28%" r="72%"><stop offset="0" stop-color="#fff4b8"/><stop offset=".25" stop-color="#edd06b"/><stop offset=".56" stop-color="#c9a132"/><stop offset=".85" stop-color="#967114"/><stop offset="1" stop-color="#6e5008"/></radialGradient>
+<linearGradient id="brass-rim" x1=".12" y1=".1" x2=".88" y2=".9"><stop offset="0" stop-color="#faeca2"/><stop offset=".32" stop-color="#d9b343"/><stop offset=".72" stop-color="#947015"/><stop offset="1" stop-color="#e6c865"/></linearGradient>
+<pattern id="metal-micrograin" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><line x2="6" stroke="#fff" stroke-width=".4" stroke-opacity=".08"/><line y1="3" x2="6" y2="3" stroke="#000" stroke-width=".4" stroke-opacity=".08"/></pattern>
+<filter id="coin-relief" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="-.6" dy="-.7" stdDeviation=".4" flood-color="#fff" flood-opacity=".55"/><feDropShadow dx="1" dy="1.2" stdDeviation=".65" flood-color="#000" flood-opacity=".62"/></filter>
+<filter id="coin-engraving" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="-.35" dy="-.4" stdDeviation=".25" flood-color="#fff" flood-opacity=".5"/><feDropShadow dx=".6" dy=".7" stdDeviation=".35" flood-color="#000" flood-opacity=".58"/></filter>
+<clipPath id="field-clip-240"><circle cx="120" cy="120" r="102"/></clipPath>`;
+
+// Contorno: Flor Española (20 c), festoneado (10 c y 50 c) o círculo
+function coinOutline(m,cx=120,cy=120,r=114){
+  if(m==='nordic-20'){
+    let d='';
+    for(let i=0;i<=350;i++){const a=i/350*Math.PI*2,w=Math.cos(7*a-Math.PI/2),ind=w>.72?Math.pow((w-.72)/.28,1.55)*4.8:0,R=r-ind;
+      d+=(i?' L ':'M ')+(cx+R*Math.cos(a)).toFixed(2)+' '+(cy+R*Math.sin(a)).toFixed(2)}
+    return d+' Z';
+  }
+  if(m==='nordic-10'||m==='nordic-50'){
+    const n=m==='nordic-10'?40:48,steps=n*6;let d='';
+    for(let i=0;i<=steps;i++){const a=i/steps*Math.PI*2,R=r-1.1+Math.sin(n*a)*1.1;
+      d+=(i?' L ':'M ')+(cx+R*Math.cos(a)).toFixed(2)+' '+(cy+R*Math.sin(a)).toFixed(2)}
+    return d+' Z';
+  }
+  return `M ${cx-r},${cy} a ${r},${r} 0 1,0 ${r*2},0 a ${r},${r} 0 1,0 -${r*2},0`;
+}
+function star5(cx,cy,R,fill,extra=''){
+  const pts=[];for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,r=i%2?R*.4:R;pts.push((cx+r*Math.cos(a)).toFixed(2)+','+(cy+r*Math.sin(a)).toFixed(2))}
+  return `<polygon points="${pts.join(' ')}" fill="${fill}" ${extra}/>`;
+}
+function coinSVG(c){
+  const m=c.m,cu=m==='copper',no=m.startsWith('nordic'),e1=m==='bimetallic-1e',e2=m==='bimetallic-2e';
+  let disc='url(#copper-disc)',rim='url(#copper-rim)',rel='url(#copper-relief)',sh='#591e08',hi='#ffdfc9';
+  if(no){disc='url(#nordic-disc)';rim='url(#nordic-rim)';rel='url(#nordic-relief)';sh='#5e4106';hi='#fff8cf'}
+  else if(e1){disc='url(#brass-disc)';rim='url(#brass-rim)';rel='url(#silver-relief)';sh='#5e4508';hi='#fff4bd'}
+  else if(e2){disc='url(#silver-disc)';rim='url(#silver-rim)';rel='url(#nordic-relief)';sh='#49525c';hi='#ffffff'}
+  const eng='filter="url(#coin-engraving)"',F='font-family="Archivo,sans-serif"';
+  const NS='stroke="rgba(50,25,0,.55)" stroke-width="3" paint-order="stroke"'; // contorno para que el valor se lea bien
+  // 6 líneas y 12 estrellas
+  let bars='';
+  if(cu){
+    [-18,-10.8,-3.6,3.6,10.8,18].forEach(o=>{
+      const x1=50+o*.85,y1=182+o*.55,x2=178+o*.85,y2=54+o*.55;
+      bars+=`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${rel}" stroke-width="1.6" opacity=".88" ${eng}/>`+star5(x1,y1,4.9,rel,eng)+star5(x2,y2,4.9,rel,eng);
+    });
+  }else{
+    [132,141.6,151.2,160.8,170.4,180].forEach((x,i)=>{
+      const t=43+Math.abs(i-2.5)*3.8,b=197-Math.abs(i-2.5)*3.8;
+      bars+=`<line x1="${x}" y1="${t.toFixed(1)}" x2="${x}" y2="${b.toFixed(1)}" stroke="${rel}" stroke-width="1.5" opacity=".8"/>`+star5(x,t,4.5,rel,eng)+star5(x,b,4.5,rel,eng);
+    });
+  }
+  // Globo terráqueo (1, 2 y 5 céntimos) o mapa de Europa (resto)
+  let map;
+  if(cu){
+    map=`<g transform="translate(146,146)" filter="url(#coin-relief)"><circle r="44" fill="${disc}" stroke="${rel}" stroke-width="1.8"/>
+<ellipse rx="21" ry="44" fill="none" stroke="${rel}" stroke-width=".75" opacity=".5"/><ellipse rx="37" ry="44" fill="none" stroke="${rel}" stroke-width=".75" opacity=".5"/>
+<line x1="-44" x2="44" stroke="${rel}" stroke-width=".75" opacity=".5"/><path d="M -38 -21 Q 0 -14 38 -21 M -38 21 Q 0 14 38 21" fill="none" stroke="${rel}" stroke-width=".75" opacity=".5"/>
+<path d="M -17 -29 C -10 -34, 5 -35, 12 -28 C 17 -23, 14 -14, 7 -12 C 2 -10, -5 -8, -12 -12 C -19 -14, -22 -23, -17 -29 Z M -19 -14 L -13 -14 L -14 -9 L -20 -9 Z M -4 -31 L 2 -37 L 7 -32 L 1 -26 Z" fill="${rel}"/>
+<path d="M -14 -5 C -4 -6, 10 -4, 17 5 C 22 13, 14 29, 5 35 C -2 38, -8 30, -10 20 C -11 11, -20 4, -14 -5 Z" fill="${rel}" opacity=".9"/><path d="M 13 -22 C 24 -24, 35 -14, 37 -2 C 31 2, 22 0, 17 -7 Z" fill="${rel}" opacity=".85"/></g>`;
+  }else{
+    const mc=(e1||e2)?'url(#nordic-relief)':rel;
+    map=`<g filter="url(#coin-relief)" fill="${mc}"><path d="M 138 43 C 146 36, 161 37, 166 47 C 169 55, 167 70, 161 74 C 155 77, 152 67, 150 61 C 146 68, 140 77, 134 76 C 128 73, 131 53, 138 43 Z"/>
+<path d="M 113 79 C 118 76, 122 82, 124 90 C 124 96, 116 98, 112 96 C 109 92, 110 84, 113 79 Z"/><path d="M 104 86 C 108 85, 109 90, 108 94 C 104 95, 102 90, 104 86 Z"/>
+<path d="M 103 125 L 115 122 L 125 113 L 121 103 L 134 97 L 146 86 L 162 80 L 178 82 L 185 98 L 182 118 L 174 134 L 163 139 L 158 151 L 150 155 L 145 143 L 139 136 L 136 148 L 130 149 L 126 134 L 116 132 L 109 140 L 100 138 Z"/>
+<path d="M 91 53 C 97 50, 103 53, 102 58 C 97 60, 90 58, 91 53 Z"/><circle cx="128" cy="154" r="2.6"/><circle cx="156" cy="160" r="3"/></g>`;
+  }
+  // Núcleo bimetálico
+  let core='';
+  if(e1)core=`<circle cx="120" cy="120" r="74" fill="url(#silver-disc)"/><circle cx="120" cy="120" r="74" fill="none" stroke="#59440a" stroke-width="2.2"/><circle cx="120" cy="120" r="72.5" fill="none" stroke="#fff" stroke-width=".9" opacity=".7"/>`;
+  if(e2)core=`<circle cx="120" cy="120" r="78" fill="url(#brass-disc)"/><circle cx="120" cy="120" r="78" fill="none" stroke="#4b545e" stroke-width="2.2"/><circle cx="120" cy="120" r="76.5" fill="none" stroke="#fff7c7" stroke-width=".9" opacity=".7"/>`;
+  // Valor y leyenda
+  let num;
+  if(cu)num=`<text x="77" y="115" text-anchor="middle" ${F} font-weight="800" font-size="90" fill="${rel}" filter="url(#coin-relief)" ${NS} letter-spacing="-2">${c.t}</text><text x="78" y="137" text-anchor="middle" ${F} font-weight="700" font-size="14" fill="${rel}" ${eng} letter-spacing="1.4">EURO</text><text x="78" y="152" text-anchor="middle" ${F} font-weight="700" font-size="14" fill="${rel}" ${eng} letter-spacing="1.4">CENT</text>`;
+  else if(no)num=`<text x="74" y="136" text-anchor="middle" ${F} font-weight="800" font-size="72" fill="${rel}" filter="url(#coin-relief)" ${NS} letter-spacing="-3">${c.t}</text><text x="76" y="157" text-anchor="middle" ${F} font-weight="700" font-size="13.5" fill="${rel}" ${eng} letter-spacing="1.4">EURO</text><text x="76" y="172" text-anchor="middle" ${F} font-weight="700" font-size="13.5" fill="${rel}" ${eng} letter-spacing="1.4">CENT</text>`;
+  else num=`<text x="75" y="146" text-anchor="middle" ${F} font-weight="800" font-size="88" fill="${e2?'url(#silver-relief)':'url(#nordic-relief)'}" filter="url(#coin-relief)" ${NS}>${c.t}</text><text x="136" y="175" text-anchor="middle" ${F} font-weight="800" font-size="19.5" fill="${e2?'url(#nordic-relief)':'url(#silver-relief)'}" filter="url(#coin-relief)" letter-spacing="2.2">EURO</text>`;
+  const out=coinOutline(m,120,120,114),inn=coinOutline(m,120,120,105),px=Math.round(c.d*2.8);
+  return `<svg class="coin" viewBox="0 0 240 240" width="${px}" height="${px}" aria-hidden="true">
+<path d="${out}" fill="${disc}" stroke="${rim}" stroke-width="3.5"/><path d="${out}" fill="url(#metal-micrograin)"/>
+<path d="${inn}" fill="none" stroke="${sh}" stroke-width="2.2" opacity=".65"/><circle cx="120" cy="120" r="108" fill="none" stroke="${hi}" stroke-width=".9" opacity=".55"/>
+${core}<g clip-path="url(#field-clip-240)">${bars}</g>${map}${num}</svg>`;
+}
+document.getElementById('billdefs').insertAdjacentHTML('beforeend','<defs>'+COIN_DEFS+'</defs>');
+COINS.forEach(c=>c.html=coinSVG(c));
+const ALL=[...COINS,...BILLS];
+const byV=Object.fromEntries(ALL.map(x=>[x.v,x]));
+
+let max=10000,target=0,paid=[],wins=0,uid=0;
+const fresh=new Set(); // piezas recién añadidas (para animarlas una sola vez)
+const DEN=ALL.map(x=>x.v).sort((a,b)=>b-a);
+// Descompone un valor en el menor número de piezas, usando solo piezas menores que "below"
+function greedy(v,below=Infinity){
+  const out=[];
+  for(const d of DEN){if(d>=below)continue;while(v>=d){out.push(d);v-=d}}
+  return out;
+}
+const piece=v=>{const p={v,id:++uid,sel:true};fresh.add(p.id);return p};
+const locked=()=>$('counter').classList.contains('done');
+
+function setLang(code){
+  L=T[code]||T.es;
+  fmt=new Intl.NumberFormat(L.loc,{style:'currency',currency:'EUR'});
+  document.documentElement.lang=code;
+  document.title=L.title;
+  document.querySelectorAll('[data-i18n]').forEach(el=>{el.textContent=L[el.dataset.i18n]});
+  document.querySelectorAll('#langs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===code));
+  $('tray').dataset.empty=L.empty;
+  $('tray').setAttribute('aria-label',L.paid);
+  $('coins').innerHTML=COINS.map(c=>`<button class="pick" type="button" data-v="${c.v}" aria-label="${L.add(eur(c.v))}">${c.html}</button>`).join('');
+  $('bills').innerHTML=BILLS.map(b=>`<button class="pick" type="button" data-v="${b.v}" aria-label="${L.add(eur(b.v))}">${b.html}</button>`).join('');
+  $('score').textContent=L.score+wins;
+  try{localStorage.setItem('euros-lang',code)}catch(e){}
+  if(target){$('amt').textContent=eur(target);render()}
+}
+
+function newTarget(){
+  // Cantidad aleatoria entre 0,01 € y el máximo del nivel; en difícil, a veces en euros redondos
+  let c=1+Math.floor(Math.random()*max);
+  if(max>=100000&&Math.random()<.5)c=Math.round(c/100)*100||100;
+  target=c;paid=[];
+  $('counter').classList.remove('done');
+  $('amt').textContent=eur(target);
+  render();
+}
+
+function render(){
+  const s=paid.reduce((a,p)=>a+p.v,0);
+  $('sum').textContent=eur(s);
+  $('tray').innerHTML=paid.map(p=>`<button class="pick${p.sel?' sel':''}${fresh.has(p.id)?' new':''}" type="button" data-id="${p.id}" aria-pressed="${!!p.sel}" aria-label="${L.del(eur(p.v))}">${byV[p.v].html}</button>`).join('');
+  fresh.clear();
+  const sel=paid.filter(p=>p.sel),sv=sel.reduce((a,p)=>a+p.v,0);
+  $('selinfo').textContent=paid.length?(sel.length?L.sel(sel.length,eur(sv)):L.none):'';
+  const m=$('msg'),bar=$('bar');
+  bar.style.width=Math.min(100,s/target*100)+'%';
+  bar.style.background=s>target?'var(--bad)':'';
+  m.className='msg';
+  const win=s===target;
+  if(win){m.textContent=L.win;m.classList.add('win')}
+  else if(s>target){m.textContent=L.over(eur(s-target));m.classList.add('over')}
+  else m.textContent=L.left(eur(target-s));
+  $('next').disabled=!win;
+  $('delsel').disabled=win||!sel.length;
+  $('group').disabled=win||sel.length<2||greedy(sv).length>=sel.length;
+  $('split').disabled=win||!sel.some(p=>p.v>1);
+  $('counter').classList.toggle('done',win);
+  return win;
+}
+
+// Vuelve a dibujar y cuenta el acierto si se acaba de alcanzar la cantidad
+function update(){
+  if(render()){wins++;$('score').textContent=L.score+wins;$('next').focus()}
+}
+
+function add(v){
+  if(locked())return;
+  const p={v,id:++uid,sel:false};fresh.add(p.id);
+  paid.push(p);update();
+}
+
+// Sustituye las piezas seleccionadas por "vals", en el lugar de la primera seleccionada
+function replaceSelected(vals){
+  const i=paid.findIndex(p=>p.sel);
+  const rest=paid.filter(p=>!p.sel);
+  const at=paid.slice(0,i).filter(p=>!p.sel).length;
+  rest.splice(at,0,...vals.map(piece));
+  paid=rest;update();
+}
+
+$('coins').addEventListener('click',e=>{const b=e.target.closest('.pick');if(b)add(+b.dataset.v)});
+$('bills').addEventListener('click',e=>{const b=e.target.closest('.pick');if(b)add(+b.dataset.v)});
+// Pulsar una pieza pagada la selecciona o la deselecciona
+$('tray').addEventListener('click',e=>{
+  if(locked())return;
+  const b=e.target.closest('.pick');
+  // Clic en el hueco del cuadro (fuera de una pieza): se deselecciona todo
+  if(!b){if(paid.some(p=>p.sel)){paid.forEach(p=>p.sel=false);render()}return}
+  const id=+b.dataset.id,p=paid.find(x=>x.id===id);
+  p.sel=!p.sel;render();
+  $('tray').querySelector(`[data-id="${id}"]`)?.focus();
+});
+$('delsel').addEventListener('click',()=>{if(locked())return;paid=paid.filter(p=>!p.sel);update()});
+// Agrupar: las seleccionadas se convierten en el menor número de piezas del mismo valor
+$('group').addEventListener('click',()=>{
+  if(locked())return;
+  replaceSelected(greedy(paid.filter(p=>p.sel).reduce((a,p)=>a+p.v,0)));
+});
+// Dividir: cada seleccionada se cambia por las piezas inmediatamente menores más grandes posibles
+$('split').addEventListener('click',()=>{
+  if(locked())return;
+  replaceSelected(paid.filter(p=>p.sel).flatMap(p=>p.v>1?greedy(p.v,p.v):[p.v]));
+});
+$('undo').addEventListener('click',()=>{if(locked())return;paid.pop();update()});
+$('clear').addEventListener('click',()=>{if(locked())return;paid=[];update()});
+$('next').addEventListener('click',newTarget);
+document.querySelectorAll('#levels button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('#levels button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  max=+b.dataset.max;newTarget();
+}));
+document.querySelectorAll('#langs button').forEach(b=>b.addEventListener('click',()=>setLang(b.dataset.lang)));
+
+let saved='es';
+try{saved=localStorage.getItem('euros-lang')||'es'}catch(e){}
+setLang(saved);
+newTarget();
+}
+</script>
+</body>
+</html>

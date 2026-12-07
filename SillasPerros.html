@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sillas y perros</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: alegre, clara, para niños de infantil/primaria
+   IDEA: una pizarra de clase con sillas en fila y perritos esperando sentarse
+   PICTURE: la fila de sillas y el grupo de perros son el juego
+   COLOUR and TYPE: verde pizarra, madera, amarillo tiza; Baloo 2
+   LAYOUT: barra de idioma/audio, título, sillas, perros, botón grande */
+:root{color-scheme:light dark;--bg:light-dark(#f4efe4,#1b1a17);--ink:light-dark(#2a2418,#f3ecdd);--board:light-dark(#2f6b4f,#24503c);--wood:#c58a4a;--woodD:#8a5a2b;--chalk:#fff8dc;--acc:#ffb703;--ok:#2a9d5c;--bad:#d1495b;--card:light-dark(#fffdf7,#2a2823);--line:light-dark(#cbbd9f,#4a4438)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Baloo 2",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1000px;margin:0 auto;padding:clamp(14px,3vw,30px) max(4vw,14px) 40px}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:0 0 4px;text-wrap:balance}
+button{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<!-- Botón para volver al inicio (index.html). Se oculta si el juego ya está abierto dentro del inicio. -->
+<style>
+.home-bar{padding:10px max(4vw,14px) 0;max-width:1240px;margin:0 auto}
+.home-btn{display:inline-flex;align-items:center;gap:8px;background:#ffb703;color:#23203a;text-decoration:none;border-radius:999px;padding:4px 18px 4px 6px;min-height:46px;font:800 18px/1 "Baloo 2",system-ui,sans-serif;box-shadow:0 3px 0 #c98a00}
+.home-btn:hover{filter:brightness(1.05)}
+.home-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #c98a00}
+.home-btn:focus-visible{outline:4px solid #2f6fe4;outline-offset:3px}
+.home-btn svg{width:34px;height:34px;flex:none}
+</style>
+<nav class="home-bar" id="homeBar"><a class="home-btn" href="index.html" target="_top"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#fff"/><path d="M8 17l8-7 8 7M11 15v8h10v-8" stroke="#23203a" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="homeTxt">Inicio</span></a></nav>
+<script>
+(function(){
+  if(window.top!==window){document.getElementById('homeBar').hidden=true;return}
+  var W={es:'Inicio',en:'Home',eu:'Hasiera'},el=document.getElementById('homeTxt');
+  function upd(){el.textContent=W[(document.documentElement.lang||'es').slice(0,2)]||W.es}
+  new MutationObserver(upd).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  document.addEventListener('DOMContentLoaded',upd);upd();
+})();
+</script>
+<main>
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:16px}
+.langs{display:flex;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:3px;gap:3px}
+.langs button{border:0;background:none;border-radius:10px;padding:6px 14px;min-height:44px;font-weight:700;cursor:pointer}
+.langs button[aria-pressed=true]{background:var(--acc);color:#2a2418}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.tool{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--line);background:var(--card);border-radius:14px;padding:6px 14px;min-height:44px;font-weight:700;cursor:pointer}
+.tool svg{width:22px;height:22px}
+.tool[aria-pressed=false] .on,.tool[aria-pressed=true] .off{display:none}
+.tool[aria-pressed=false]{opacity:.75}
+.langs button:focus-visible,.tool:focus-visible{outline:4px solid var(--acc);outline-offset:2px}
+.note{width:100%;margin:0;font-size:15px;color:light-dark(#a3283a,#ff9aa8)}
+.note:empty{display:none}
+</style>
+<div class="bar">
+  <div class="langs" role="group" aria-label="Idioma / Language / Hizkuntza">
+    <button data-lang="es" aria-pressed="true">Castellano</button>
+    <button data-lang="en" aria-pressed="false">English</button>
+    <button data-lang="eu" aria-pressed="false">Euskara</button>
+  </div>
+  <div class="tools">
+    <button class="tool" id="audio" aria-pressed="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><g class="on"><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a8 8 0 0 1 0 11"/></g><g class="off"><path d="M17 9l5 6M22 9l-5 6"/></g></svg>
+      <span id="tAudio">Audio</span>
+    </button>
+    <button class="tool" id="listen">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+      <span id="tListen">Escuchar</span>
+    </button>
+  </div>
+  <p class="note" id="note" role="status"></p>
+</div>
+
+<style>
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px;margin-bottom:14px}
+.top p{margin:0;font-size:18px}
+.score{display:flex;gap:8px;flex-wrap:wrap}
+.score>span{background:var(--card);border:2px solid var(--woodD);border-radius:12px;padding:4px 12px;font-weight:700;white-space:nowrap}
+</style>
+<div class="top">
+  <div>
+    <h1 id="tTitle">¿Cuántos perros se pueden sentar?</h1>
+    <p id="tInstr">Toca tantos perros como sillas haya y pulsa <b>Finalizar</b>.</p>
+  </div>
+  <div class="score"><span><span id="tHits">Aciertos</span>: <b id="hits">0</b></span><span><span id="tRound">Ronda</span>: <b id="round">1</b></span></div>
+</div>
+
+<style>
+.board{background:var(--board);border:12px solid var(--wood);border-radius:18px;box-shadow:inset 0 0 0 3px var(--woodD),0 6px 0 var(--woodD);padding:18px 14px 22px;color:var(--chalk)}
+.board h2{margin:0 0 8px;font-size:20px;font-weight:700;opacity:.9}
+.chairs{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(6px,1.6vw,16px)}
+.chair{position:relative;width:clamp(56px,9vw,84px);aspect-ratio:1/1.15;animation:pop .35s ease-out backwards}
+.chair>svg{display:block;width:100%;height:100%}
+.seated{position:absolute;left:2.5%;width:95%;bottom:43%;pointer-events:none}
+.seated svg{display:block;width:100%;height:auto;filter:drop-shadow(0 3px 0 rgba(0,0,0,.18))}
+.flyer{position:fixed;z-index:50;pointer-events:none;transform-origin:0 0;margin:0}
+.flyer svg{display:block;width:100%;height:auto}
+.dog.gone{opacity:.25;transform:none;border-style:dashed;background:none}
+.dog.gone::after{display:none}
+@keyframes pop{from{transform:scale(.4);opacity:0}}
+</style>
+<section class="board" aria-labelledby="tChairs">
+  <h2 id="tChairs">Sillas</h2>
+  <div class="chairs" id="chairs" role="img"></div>
+</section>
+
+<style>
+.yard{margin-top:22px}
+.yard h2{margin:0 0 8px;font-size:22px}
+.dogs{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:12px}
+.dog{position:relative;background:var(--card);border:3px solid light-dark(#e2d6bd,#4a4438);border-radius:18px;padding:6px;cursor:pointer;min-height:96px;transition:transform .15s,border-color .15s,background .15s}
+.dog:hover{transform:translateY(-3px)}
+.dog:focus-visible{outline:4px solid var(--acc);outline-offset:3px}
+.dog svg{width:100%;height:auto;display:block}
+.dog[aria-pressed=true]{border-color:var(--acc);background:light-dark(#fff1c2,#4a3d16);transform:translateY(-3px)}
+.dog[aria-pressed=true]::after{content:"✓";position:absolute;top:-10px;right:-10px;width:32px;height:32px;border-radius:50%;background:var(--acc);color:#2a2418;font-weight:800;display:grid;place-items:center;font-size:20px}
+</style>
+<section class="yard" aria-labelledby="tDogs">
+  <h2 id="tDogs">Perros</h2>
+  <div class="dogs" id="dogs"></div>
+</section>
+
+<style>
+.actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:22px}
+.btn{font-weight:800;font-size:22px;border:0;border-radius:16px;padding:10px 28px;min-height:56px;cursor:pointer;background:var(--acc);color:#2a2418;box-shadow:0 5px 0 #c98a00}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #c98a00}
+.btn:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+.btn.sec{background:var(--card);color:var(--ink);box-shadow:0 5px 0 var(--line);border:2px solid var(--line);font-size:18px}
+.msg{flex:1 1 260px;font-size:20px;font-weight:700;border-radius:14px;padding:10px 16px;min-height:56px;display:flex;align-items:center}
+.msg:empty{visibility:hidden}
+.msg.ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:light-dark(#1d6e40,#7fe0a6)}
+.msg.bad{background:color-mix(in srgb,var(--bad) 16%,transparent);color:light-dark(#a3283a,#ff9aa8)}
+.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+</style>
+<div class="actions">
+  <button class="btn" id="done">Finalizar</button>
+  <button class="btn sec" id="clear">Borrar</button>
+  <div class="msg" id="msg" role="status" aria-live="polite"></div>
+</div>
+</main>
+
+<script>
+{
+const T={
+  es:{name:'Castellano',title:'¿Cuántos perros se pueden sentar?',instr:'Toca tantos perros como sillas haya y pulsa <b>Finalizar</b>.',
+    say:'Toca tantos perros como sillas haya y pulsa Finalizar.',hits:'Aciertos',round:'Ronda',chairs:'Sillas',dogs:'Perros',
+    done:'Finalizar',clear:'Borrar',next:'Siguiente',audio:'Audio',listen:'Escuchar',
+    ok:'¡Muy bien! Cada perro tiene su silla.',none:'No has elegido ningún perro. ¡Inténtalo!',
+    many:'Hay perros que se quedan sin silla. Corrige y vuelve a intentarlo.',few:'Todavía quedan sillas vacías. Corrige y vuelve a intentarlo.',
+    nChairs:n=>n===1?'1 silla':n+' sillas',dog:i=>'Perro '+i,
+    novoice:'Este dispositivo no tiene voz en castellano. Prueba con otro navegador o instala la voz en los ajustes del sistema.',nospeech:'Este navegador no puede leer en voz alta.'},
+  en:{name:'English',title:'How many dogs can sit down?',instr:'Tap as many dogs as there are chairs and press <b>Finish</b>.',
+    say:'Tap as many dogs as there are chairs and press Finish.',hits:'Correct',round:'Round',chairs:'Chairs',dogs:'Dogs',
+    done:'Finish',clear:'Clear',next:'Next',audio:'Audio',listen:'Listen',
+    ok:'Well done! Every dog has a chair.',none:"You haven't picked any dogs. Give it a try!",
+    many:'Some dogs have no chair. Fix it and try again.',few:'There are still empty chairs. Fix it and try again.',
+    nChairs:n=>n===1?'1 chair':n+' chairs',dog:i=>'Dog '+i,
+    novoice:'This device has no English voice. Try another browser or install the voice in your system settings.',nospeech:'This browser cannot read aloud.'},
+  eu:{name:'Euskara',title:'Zenbat txakur eser daitezke?',instr:'Aukeratu aulkiak adina txakur eta sakatu <b>Amaitu</b>.',
+    say:'Aukeratu aulkiak adina txakur eta sakatu Amaitu.',hits:'Asmatuak',round:'Txanda',chairs:'Aulkiak',dogs:'Txakurrak',
+    done:'Amaitu',clear:'Ezabatu',next:'Hurrengoa',audio:'Audioa',listen:'Entzun',
+    ok:'Oso ondo! Txakur bakoitzak bere aulkia du.',none:'Ez duzu txakurrik aukeratu. Saiatu!',
+    many:'Txakur batzuk aulkirik gabe geratzen dira. Zuzendu eta saiatu berriro.',few:'Oraindik aulki hutsak daude. Zuzendu eta saiatu berriro.',
+    nChairs:n=>n===1?'Aulki 1':n+' aulki',dog:i=>i+'. txakurra',
+    novoice:'Gailu honek ez du euskarazko ahotsik. Saiatu beste nabigatzaile batekin edo instalatu ahotsa sistemaren ezarpenetan.',nospeech:'Nabigatzaile honek ezin du ozen irakurri.'}
+};
+const $=id=>document.getElementById(id);
+const chairsEl=$('chairs'),dogsEl=$('dogs'),msg=$('msg'),done=$('done'),note=$('note'),audioBtn=$('audio');
+const coats=[['#d9a066','#8a5a2b'],['#f1e3c8','#b08550'],['#5b4636','#2e221a'],['#e8e8e8','#7a7a7a'],['#c9803f','#ffffff'],['#2f2f2f','#d9a066']];
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let lang=T[store.get('sp-lang')]?store.get('sp-lang'):'es';
+let audioOn=store.get('sp-audio')!=='off';
+let chairs=0,hits=0,round=1,waiting=false,msgKey='',touched=false;
+
+/* ---------- Audio (síntesis de voz del navegador) ---------- */
+const synth=window.speechSynthesis;
+const voiceFor=l=>{
+  if(!synth)return null;
+  const vs=synth.getVoices();
+  return vs.find(v=>v.lang.toLowerCase().replace('_','-')===({es:'es-es',en:'en-gb',eu:'eu-es'})[l])
+      ||vs.find(v=>v.lang.toLowerCase().startsWith(l))||null;
+};
+function checkVoice(){
+  if(!audioOn){note.textContent='';return;}
+  if(lang==='eu'){note.textContent='';return;} // euskera: audios grabados
+  if(!synth){note.textContent=T[lang].nospeech;return;}
+  if(!synth.getVoices().length)return; // aún cargando
+  note.textContent=voiceFor(lang)?'':T[lang].novoice;
+}
+if(synth)synth.addEventListener?.('voiceschanged',checkVoice);
+const clips={};let clip=null;
+function speak(key){
+  if(!audioOn)return;
+  synth?.cancel();if(clip){clip.pause();clip.currentTime=0;}
+  if(lang==='eu'){ // audios en euskera incluidos con la página
+    clip=clips[key]||(clips[key]=new Audio('audio/eu/'+key+'.mp3'));
+    clip.play().catch(()=>{});return;
+  }
+  const text=T[lang][key];
+  if(!synth)return;
+  const v=voiceFor(lang);
+  if(!v){checkVoice();return;} // nunca habla en otro idioma
+  const u=new SpeechSynthesisUtterance(text);
+  u.voice=v;u.lang=v.lang;u.rate=.92;u.pitch=1.05;
+  synth.speak(u);
+}
+
+/* ---------- Dibujos ---------- */
+const chairSVG=`<svg viewBox="0 0 60 70" aria-hidden="true"><rect x="10" y="4" width="40" height="30" rx="5" fill="#e0a868" stroke="#7a4b22" stroke-width="2.5"/><rect x="15" y="9" width="30" height="5" rx="2" fill="#f3c98f"/><rect x="6" y="34" width="48" height="10" rx="3" fill="#d4934f" stroke="#7a4b22" stroke-width="2.5"/><rect x="10" y="44" width="6" height="24" rx="2" fill="#a86c34" stroke="#7a4b22" stroke-width="2"/><rect x="44" y="44" width="6" height="24" rx="2" fill="#a86c34" stroke="#7a4b22" stroke-width="2"/></svg>`;
+function dogSVG(i){
+  const [c,e]=coats[i%coats.length];
+  return `<svg viewBox="0 0 100 90" aria-hidden="true">
+  <ellipse cx="50" cy="84" rx="30" ry="4" fill="#000" opacity=".12"/>
+  <path d="M74 58q14-6 12-20" stroke="${c}" stroke-width="7" fill="none" stroke-linecap="round"/>
+  <ellipse cx="54" cy="62" rx="24" ry="18" fill="${c}" stroke="#3a2a1c" stroke-width="2"/>
+  <rect x="36" y="68" width="9" height="16" rx="4" fill="${c}" stroke="#3a2a1c" stroke-width="2"/>
+  <rect x="60" y="68" width="9" height="16" rx="4" fill="${c}" stroke="#3a2a1c" stroke-width="2"/>
+  <circle cx="38" cy="36" r="20" fill="${c}" stroke="#3a2a1c" stroke-width="2"/>
+  <ellipse cx="21" cy="34" rx="7" ry="14" fill="${e}" stroke="#3a2a1c" stroke-width="2" transform="rotate(15 21 34)"/>
+  <ellipse cx="55" cy="34" rx="7" ry="14" fill="${e}" stroke="#3a2a1c" stroke-width="2" transform="rotate(-15 55 34)"/>
+  <ellipse cx="38" cy="45" rx="10" ry="7" fill="#fff" opacity=".85"/>
+  <circle cx="31" cy="33" r="3" fill="#1d1d1d"/><circle cx="45" cy="33" r="3" fill="#1d1d1d"/>
+  <circle cx="32" cy="32" r="1" fill="#fff"/><circle cx="46" cy="32" r="1" fill="#fff"/>
+  <ellipse cx="38" cy="42" rx="4" ry="3" fill="#1d1d1d"/>
+  <path d="M34 47q4 4 8 0" stroke="#1d1d1d" stroke-width="2" fill="none" stroke-linecap="round"/>
+  </svg>`;
+}
+
+/* ---------- Textos ---------- */
+function applyLang(){
+  const t=T[lang];
+  document.documentElement.lang=lang;
+  document.title={es:'Sillas y perros',en:'Chairs and dogs',eu:'Aulkiak eta txakurrak'}[lang];
+  document.querySelectorAll('.langs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===lang));
+  $('tTitle').textContent=t.title;$('tInstr').innerHTML=t.instr;
+  $('tHits').textContent=t.hits;$('tRound').textContent=t.round;
+  $('tChairs').textContent=t.chairs;$('tDogs').textContent=t.dogs;
+  $('tAudio').textContent=t.audio;$('tListen').textContent=t.listen;
+  $('clear').textContent=t.clear;done.textContent=waiting?t.next:t.done;
+  chairsEl.setAttribute('aria-label',t.nChairs(chairs));
+  dogsEl.querySelectorAll('.dog').forEach((d,i)=>d.setAttribute('aria-label',t.dog(i+1)));
+  msg.textContent=msgKey?t[msgKey]:'';
+  checkVoice();
+}
+function setMsg(key,cls){msgKey=key;msg.className='msg'+(cls?' '+cls:'');msg.textContent=key?T[lang][key]:'';}
+
+/* ---------- Juego ---------- */
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let flyers=[];
+/* Los perros elegidos vuelan y se sientan en las sillas. Devuelve la duración en ms. */
+function seatDogs(sel){
+  const chairEls=[...chairsEl.querySelectorAll('.chair')];
+  const dur=calm?0:750,gap=calm?0:160;
+  sel.forEach((dog,i)=>{
+    const chair=chairEls[i],svg=dog.querySelector('svg');
+    const place=()=>{const d=document.createElement('div');d.className='seated';d.innerHTML=svg.outerHTML;chair.appendChild(d);};
+    dog.classList.add('gone');dog.setAttribute('aria-pressed','false');
+    if(calm||!chair.animate){place();return;}
+    const a=svg.getBoundingClientRect(),c=chair.getBoundingClientRect();
+    const w=c.width*.95,h=w*.9,x=c.left+c.width*.025,y=c.top+c.height*.57-h;
+    const f=document.createElement('div');f.className='flyer';f.innerHTML=svg.outerHTML;
+    f.style.cssText=`left:${a.left}px;top:${a.top}px;width:${a.width}px`;
+    document.body.appendChild(f);flyers.push(f);
+    const dx=x-a.left,dy=y-a.top,k=w/a.width;
+    const anim=f.animate([
+      {transform:'translate(0,0) scale(1)'},
+      {transform:`translate(${dx*.5}px,${dy*.5-90}px) scale(${(1+k)/2}) rotate(-8deg)`,offset:.5},
+      {transform:`translate(${dx}px,${dy}px) scale(${k})`}
+    ],{duration:dur,delay:i*gap,easing:'ease-in-out',fill:'forwards'});
+    anim.onfinish=()=>{place();f.remove();};
+  });
+  return sel.length?dur+(sel.length-1)*gap:0;
+}
+function newRound(){
+  waiting=false;
+  flyers.forEach(f=>f.remove());flyers=[];
+  chairs=rnd(1,9);                         // menos de 10 sillas
+  const dogs=Math.min(chairs+rnd(1,4),12); // siempre más perros que sillas
+  chairsEl.innerHTML=Array.from({length:chairs},(_,i)=>`<div class="chair" style="animation-delay:${i*60}ms">${chairSVG}</div>`).join('');
+  const start=rnd(0,coats.length-1);
+  dogsEl.innerHTML=Array.from({length:dogs},(_,i)=>`<button class="dog" aria-pressed="false">${dogSVG(start+i)}</button>`).join('');
+  setMsg('');
+  $('round').textContent=round;
+  applyLang();
+  if(touched)speak('say');
+}
+
+dogsEl.addEventListener('click',ev=>{
+  const b=ev.target.closest('.dog');
+  if(!b||waiting)return;
+  touched=true;
+  b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')==='true'?'false':'true');
+  if(msg.classList.contains('bad'))setMsg('');
+});
+$('clear').addEventListener('click',()=>{
+  touched=true;
+  if(waiting)return;
+  dogsEl.querySelectorAll('.dog').forEach(d=>d.setAttribute('aria-pressed','false'));
+  setMsg('');
+});
+done.addEventListener('click',()=>{
+  touched=true;
+  if(waiting){round++;newRound();return;}
+  const n=dogsEl.querySelectorAll('.dog[aria-pressed=true]').length;
+  if(n===chairs){
+    hits++;$('hits').textContent=hits;
+    waiting=true;done.textContent=T[lang].next;
+    const r=round,t=seatDogs([...dogsEl.querySelectorAll('.dog[aria-pressed=true]')]);
+    setMsg('ok','ok');speak('ok');
+    setTimeout(()=>{if(waiting&&round===r){round++;newRound();}},t+3200);
+  }else{
+    const k=n===0?'none':n>chairs?'many':'few';
+    setMsg(k,'bad');speak(k);
+    done.classList.remove('shake');void done.offsetWidth;done.classList.add('shake');
+  }
+});
+
+document.querySelector('.langs').addEventListener('click',ev=>{
+  const b=ev.target.closest('button');if(!b)return;
+  touched=true;lang=b.dataset.lang;store.set('sp-lang',lang);
+  applyLang();speak('say');
+});
+audioBtn.addEventListener('click',()=>{
+  touched=true;audioOn=!audioOn;store.set('sp-audio',audioOn?'on':'off');
+  audioBtn.setAttribute('aria-pressed',audioOn);
+  if(!audioOn){synth?.cancel();clip?.pause();}
+  checkVoice();
+  if(audioOn)speak('say');
+});
+$('listen').addEventListener('click',()=>{
+  touched=true;
+  const was=audioOn;audioOn=true;
+  speak(msgKey||'say');
+  audioOn=was;
+});
+
+audioBtn.setAttribute('aria-pressed',audioOn);
+newRound();
+}
+</script>
+</body>
+</html>

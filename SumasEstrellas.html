@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sumas con estrellas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: alegre, tranquilo, para niños de 5-8 años; frases cortas.
+   IDEA: un cielo nocturno donde viven las estrellas que ayudan a contar.
+   PICTURE: los dos números grandes, cara a cara, con sus estrellas encima; una cesta para recogerlas.
+   COLOUR and TYPE: azul noche, estrellas amarillas, tarjetas blancas con coral y menta; Baloo 2.
+   LAYOUT: tablero centrado: [estrellas+número] + [estrellas+número], debajo = respuesta, mensaje y cesta. */
+:root{color-scheme:light dark;--bg:#13235b;--bg2:#1d3380;--ink:#f4f6ff;--soft:#b9c3f2;--star:#ffd23f;--card:#fff;--cardink:#1b2552;--coral:#ff6b6b;--mint:#2ed3a3;--focus:#7fe3ff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;color:var(--ink);font:17px/1.45 "Baloo 2",system-ui,sans-serif;overflow-x:clip;background:radial-gradient(1200px 600px at 50% -10%,var(--bg2),var(--bg) 70%) fixed var(--bg)}
+button,input{font:inherit}
+button:focus-visible,input:focus-visible{outline:4px solid var(--focus);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<!-- Botón para volver al inicio (index.html). Se oculta si el juego ya está abierto dentro del inicio. -->
+<style>
+.home-bar{padding:10px max(4vw,14px) 0;max-width:1240px;margin:0 auto}
+.home-btn{display:inline-flex;align-items:center;gap:8px;background:#ffb703;color:#23203a;text-decoration:none;border-radius:999px;padding:4px 18px 4px 6px;min-height:46px;font:800 18px/1 "Baloo 2",system-ui,sans-serif;box-shadow:0 3px 0 #c98a00}
+.home-btn:hover{filter:brightness(1.05)}
+.home-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #c98a00}
+.home-btn:focus-visible{outline:4px solid #2f6fe4;outline-offset:3px}
+.home-btn svg{width:34px;height:34px;flex:none}
+</style>
+<nav class="home-bar" id="homeBar"><a class="home-btn" href="index.html" target="_top"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#fff"/><path d="M8 17l8-7 8 7M11 15v8h10v-8" stroke="#23203a" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="homeTxt">Inicio</span></a></nav>
+<script>
+(function(){
+  if(window.top!==window){document.getElementById('homeBar').hidden=true;return}
+  var W={es:'Inicio',en:'Home',eu:'Hasiera'},el=document.getElementById('homeTxt');
+  function upd(){el.textContent=W[(document.documentElement.lang||'es').slice(0,2)]||W.es}
+  new MutationObserver(upd).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  document.addEventListener('DOMContentLoaded',upd);upd();
+})();
+</script>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="st" viewBox="0 0 24 24"><path d="M12 1.8l3.1 6.4 7 1-5.1 4.9 1.2 7L12 17.8l-6.2 3.3 1.2-7L1.9 9.2l7-1z" fill="currentColor" stroke="#c98a00" stroke-width="1.2" stroke-linejoin="round"/><path d="M8.6 9.6l2.2-.4" stroke="#fff6c8" stroke-width="1.6" stroke-linecap="round"/></symbol></svg>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;max-width:1000px;margin:0 auto;padding:18px max(4vw,16px) 0}
+.top h1{margin:0;font-size:clamp(28px,5vw,42px);line-height:1.05;font-weight:800}
+.top h1 svg{width:.8em;height:.8em;color:var(--star);vertical-align:-.05em;margin-right:.15em}
+.meta{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pill{background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.2);border-radius:999px;padding:6px 16px;font-weight:700;color:var(--ink);min-height:44px;display:inline-flex;align-items:center;gap:6px}
+button.pill{cursor:pointer}
+.pill b{color:var(--star);font-size:1.15em}
+.lang{display:inline-flex;border:2px solid rgba(255,255,255,.2);border-radius:999px;overflow:hidden;background:rgba(255,255,255,.08)}
+.lang button{border:0;background:none;color:var(--soft);font-weight:800;min-height:44px;min-width:52px;padding:0 12px;cursor:pointer}
+.lang button[aria-pressed=true]{background:var(--star);color:#3a2a00}
+</style>
+<header class="top">
+  <h1><svg><use href="#st"/></svg><span data-t="title">Sumas con estrellas</span></h1>
+  <div class="meta">
+    <div class="lang" role="group" aria-label="Idioma / Language / Hizkuntza">
+      <button type="button" data-lang="es" lang="es" title="Castellano">ES</button>
+      <button type="button" data-lang="en" lang="en" title="English">EN</button>
+      <button type="button" data-lang="eu" lang="eu" title="Euskara">EU</button>
+    </div>
+    <span class="pill"><span data-t="score">Aciertos</span>: <b id="score">0</b></span>
+    <button class="pill" id="voice" type="button" aria-pressed="true">Voz: sí</button>
+  </div>
+</header>
+
+<style>
+.board{max-width:1000px;margin:0 auto;padding:14px max(4vw,16px) 40px}
+.eq{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:clamp(8px,3vw,32px)}
+.side{display:flex;flex-direction:column;align-items:center;gap:14px}
+.sky{--s:clamp(26px,5.4vw,40px);width:100%;max-width:calc(var(--s)*5 + 40px);height:calc(var(--s)*4 + 30px);display:flex;flex-wrap:wrap;align-content:flex-end;justify-content:center;gap:6px;padding:4px;border-radius:18px;transition:background .3s}
+.sky.on{background:rgba(255,255,255,.06)}
+.star{width:var(--s);height:var(--s);color:var(--star);flex:none;filter:drop-shadow(0 2px 6px rgba(255,210,63,.45));animation:pop .35s both;animation-delay:calc(var(--i)*35ms)}
+.star svg{width:100%;height:100%;display:block;pointer-events:none}
+.star.mov{cursor:grab;touch-action:none}
+.star.mov:hover{transform:scale(1.12)}
+.star.lift,.sky.lift{opacity:.25}
+.sky.grp{cursor:grab;touch-action:none;outline:3px dashed var(--star);outline-offset:4px;background:rgba(255,210,63,.13);transition:background .3s,transform .15s}
+.sky.grp:hover{transform:scale(1.03)}
+.ghost .star{animation:none}
+.ghost.sky{transform:scale(1.05);background:rgba(255,210,63,.2)}
+.ghost{position:fixed;z-index:50;pointer-events:none;transform:scale(1.25);animation:none;filter:drop-shadow(0 8px 14px rgba(0,0,0,.5))}
+@keyframes pop{from{transform:scale(0) rotate(-60deg);opacity:0}to{transform:none;opacity:1}}
+.num{width:100%;max-width:240px;aspect-ratio:1.15;display:grid;place-items:center;background:var(--card);color:var(--cardink);border-radius:28px;font-size:clamp(64px,15vw,128px);font-weight:800;line-height:1;box-shadow:0 10px 0 var(--c),0 18px 30px rgba(0,0,0,.35)}
+#left .num{--c:var(--coral)}#right .num{--c:var(--mint)}
+.op{font-size:clamp(48px,10vw,90px);font-weight:800;color:var(--star);padding-bottom:clamp(30px,6vw,60px);line-height:1}
+</style>
+<main class="board">
+  <section class="eq" aria-label="Suma">
+    <div class="side" id="left"><div class="sky" id="skyA" aria-label="Estrellas del primer número"></div><div class="num" id="a">0</div></div>
+    <div class="op" aria-hidden="true">+</div>
+    <div class="side" id="right"><div class="sky" id="skyB" aria-label="Estrellas del segundo número"></div><div class="num" id="b">0</div></div>
+  </section>
+
+<style>
+.ans{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:14px;margin-top:38px}
+.ans .eqs{font-size:56px;font-weight:800;color:var(--star);line-height:1}
+.ans input{width:150px;height:84px;text-align:center;font-size:52px;font-weight:800;border-radius:22px;border:4px solid var(--star);background:var(--card);color:var(--cardink);-moz-appearance:textfield}
+.ans input::-webkit-outer-spin-button,.ans input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.btn{min-height:64px;padding:0 28px;border-radius:20px;border:0;font-weight:800;font-size:24px;cursor:pointer;background:var(--star);color:#3a2a00;box-shadow:0 6px 0 #c98a00;transition:transform .1s}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #c98a00}
+.btn.alt{background:var(--mint);color:#053d2e;box-shadow:0 6px 0 #179b74}
+.ghostbtn{background:none;border:2px solid rgba(255,255,255,.3);color:var(--soft);border-radius:16px;min-height:48px;padding:0 18px;cursor:pointer;font-weight:700}
+.msg{text-align:center;font-size:clamp(20px,3.4vw,26px);font-weight:700;min-height:2.6em;margin:18px auto 0;max-width:640px}
+.msg.ok{color:var(--mint)}.msg.ko{color:#ffb3b3}
+.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-8px)}50%{transform:translateX(8px)}75%{transform:translateX(-4px)}}
+</style>
+  <form class="ans" id="form" autocomplete="off">
+    <span class="eqs" aria-hidden="true">=</span>
+    <label for="res" style="position:absolute;left:-9999px">Resultado</label>
+    <input id="res" type="number" inputmode="numeric" min="0" max="99" placeholder="?">
+    <button class="btn" id="check" type="submit" data-t="check">Comprobar</button>
+    <button class="btn alt" id="next" type="button" hidden data-t="next">Otra suma</button>
+  </form>
+  <p class="msg" id="msg" role="status" aria-live="polite">¿Cuánto es? Escribe el resultado.</p>
+
+<style>
+.basket{margin:10px auto 0;max-width:720px;border:4px dashed var(--star);border-radius:30px;padding:16px 18px 20px;background:rgba(255,210,63,.07);transition:background .2s,transform .2s}
+.basket.hot{background:rgba(255,210,63,.2);transform:scale(1.02)}
+.bhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.bhead p{margin:0;font-weight:700;color:var(--soft);font-size:19px}
+.count{font-size:clamp(48px,9vw,72px);font-weight:800;color:var(--star);line-height:1}
+.drop{--s:clamp(26px,5.4vw,40px);display:flex;flex-wrap:wrap;gap:6px;min-height:calc(var(--s) + 20px);margin-top:10px;padding:8px;border-radius:18px;background:rgba(0,0,0,.15)}
+.foot{text-align:center;margin-top:28px}
+.pack{display:flex;flex-wrap:wrap;gap:6px;padding:6px;max-width:calc(var(--s)*5 + 50px);border:2px solid rgba(255,210,63,.55);border-radius:14px;animation:pop .3s both}
+</style>
+  <section class="basket" id="basket" hidden aria-label="Cesta de estrellas">
+    <div class="bhead">
+      <p data-t="basket">Arrastra cada estrella hasta aquí y cuéntalas.<br>Si te equivocas, sácala otra vez.</p>
+      <span class="count" id="count" aria-live="polite">0</span>
+    </div>
+    <div class="drop" id="drop"></div>
+  </section>
+
+  <div class="foot"><button class="ghostbtn" id="skip" type="button" data-t="skip">Saltar a otra suma</button></div>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const skyA=$('skyA'),skyB=$('skyB'),drop=$('drop'),basket=$('basket'),res=$('res'),msg=$('msg'),count=$('count'),next=$('next'),check=$('check');
+// Textos en los tres idiomas
+const T={
+ es:{voice:'es-ES',title:'Sumas con estrellas',score:'Aciertos',check:'Comprobar',next:'Otra suma',skip:'Saltar a otra suma',
+  voiceBtn:v=>'Voz: '+(v?'sí':'no'),answer:'Resultado',
+  basket:'Suelta aquí el cuadro con más estrellas de golpe y luego las demás de una en una.<br>Si te equivocas, saca la estrella otra vez.',
+  ask:(a,b)=>`¿Cuánto es ${a} + ${b}? Escribe el resultado.`,
+  empty:'Escribe un número primero.',
+  praise:['¡Muy bien!','¡Genial!','¡Perfecto!','¡Eres un crack!','¡Fantástico!'],
+  sayOk:(p,a,b,c)=>`${p} ${a} más ${b} son ${c}`,
+  fail1:(a,b)=>`¡Casi! Mira las estrellas: hay ${a} a la izquierda y ${b} a la derecha. Inténtalo otra vez.`,
+  sayFail1:'Casi. Mira las estrellas e inténtalo otra vez',
+  fail2:'Vamos a contarlas juntos: arrastra a la cesta el cuadro con más estrellas, todas a la vez, y luego las otras de una en una.',
+  sayFail2:'Arrastra a la cesta el cuadro con más estrellas, y luego las otras de una en una',
+  fail3:'Todavía no. Lleva todas las estrellas a la cesta y escribe el número que ves.',
+  all:'¡Todas en la cesta! ¿Cuántas hay? Escribe el número.'},
+ en:{voice:'en-GB',title:'Star sums',score:'Correct',check:'Check',next:'Next sum',skip:'Skip to another sum',
+  voiceBtn:v=>'Voice: '+(v?'on':'off'),answer:'Answer',
+  basket:'Drop the box with more stars here all at once, then the others one by one.<br>Made a mistake? Drag the star back out.',
+  ask:(a,b)=>`What is ${a} + ${b}? Type the answer.`,
+  empty:'Type a number first.',
+  praise:['Well done!','Great!','Perfect!',"You're a star!",'Fantastic!'],
+  sayOk:(p,a,b,c)=>`${p} ${a} plus ${b} is ${c}`,
+  fail1:(a,b)=>`Almost! Look at the stars: there are ${a} on the left and ${b} on the right. Try again.`,
+  sayFail1:'Almost. Look at the stars and try again',
+  fail2:"Let's count them together: drag the box with more stars into the basket all at once, then the others one by one.",
+  sayFail2:"Drag the box with more stars into the basket, then the others one by one",
+  fail3:'Not yet. Move all the stars into the basket and type the number you see.',
+  all:'All the stars are in the basket! How many are there? Type the number.'},
+ eu:{voice:'eu-ES',title:'Batuketak izarrekin',score:'Asmatuak',check:'Egiaztatu',next:'Beste batuketa bat',skip:'Beste batuketa batera pasatu',
+  voiceBtn:v=>'Ahotsa: '+(v?'bai':'ez'),answer:'Emaitza',
+  basket:'Utzi hemen izar gehien dituen laukia osorik, eta gero besteak banan-banan.<br>Oker bazabiltza, atera izarra berriro.',
+  ask:(a,b)=>`Zenbat da ${a} + ${b}? Idatzi emaitza.`,
+  empty:'Idatzi zenbaki bat lehenengo.',
+  praise:['Oso ondo!','Bikain!','Primeran!','Txapeldun!','Zoragarri!'],
+  sayOk:(p,a,b,c)=>`${p} ${a} gehi ${b} berdin ${c}`,
+  fail1:(a,b)=>`Ia-ia! Begiratu izarrei: ${a} daude ezkerrean eta ${b} eskuinean. Saiatu berriro.`,
+  sayFail1:'Ia-ia. Begiratu izarrei eta saiatu berriro',
+  fail2:'Konta ditzagun elkarrekin: eraman izar gehien dituen laukia saskira, denak batera, eta gero besteak banan-banan.',
+  sayFail2:'Eraman izar gehien dituen laukia saskira, eta gero besteak banan-banan',
+  fail3:'Oraindik ez. Eraman izar guztiak saskira eta idatzi ikusten duzun zenbakia.',
+  all:'Izar guztiak saskian! Zenbat daude? Idatzi zenbakia.'}
+};
+let A=0,B=0,fails=0,done=false,score=0,voice=true,drag=null,lang='es',last=null;
+try{score=+localStorage.getItem('sumas-score')||0;voice=localStorage.getItem('sumas-voz')!=='no';const l=localStorage.getItem('sumas-lang');if(T[l])lang=l}catch(e){}
+$('score').textContent=score;
+const L=()=>T[lang];
+const setVoice=()=>{$('voice').textContent=L().voiceBtn(voice);$('voice').setAttribute('aria-pressed',voice)};
+$('voice').addEventListener('click',()=>{voice=!voice;setVoice();try{localStorage.setItem('sumas-voz',voice?'si':'no')}catch(e){}});
+
+// Números en palabras (0-40) para que la voz los diga en el idioma elegido
+const U={es:['cero','uno','dos','tres','cuatro','cinco','seis','siete','ocho','nueve','diez','once','doce','trece','catorce','quince','dieciséis','diecisiete','dieciocho','diecinueve','veinte','veintiuno','veintidós','veintitrés','veinticuatro','veinticinco','veintiséis','veintisiete','veintiocho','veintinueve'],
+ en:['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'],
+ eu:['zero','bat','bi','hiru','lau','bost','sei','zazpi','zortzi','bederatzi','hamar','hamaika','hamabi','hamahiru','hamalau','hamabost','hamasei','hamazazpi','hemezortzi','hemeretzi']};
+function word(n){
+  const u=U[lang];
+  if(lang==='es'){if(n<30)return u[n];const d=n<40?'treinta':'cuarenta';return n%10?d+' y '+u[n%10]:d}
+  if(lang==='en'){if(n<20)return u[n];const d=n<30?'twenty':n<40?'thirty':'forty';return n%10?d+'-'+u[n%10]:d}
+  if(n<20)return u[n];if(n===20)return 'hogei';if(n<40)return 'hogeita '+u[n-20];return 'berrogei';
+}
+function say(t){if(!voice)return;try{
+  const u=new SpeechSynthesisUtterance(t),vs=speechSynthesis.getVoices(),pick=p=>vs.find(x=>x.lang.replace('_','-').toLowerCase().startsWith(p));
+  let v=pick(lang),l=L().voice;
+  // Sin voz vasca en el dispositivo: se usa una voz en castellano, que pronuncia el euskera escrito bastante bien
+  if(!v&&lang==='eu'){v=pick('es');l='es-ES'}
+  u.lang=l;if(v)u.voice=v;u.rate=.95;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+const rnd=()=>1+Math.floor(Math.random()*19); // 1..19 (menores que 20)
+const starHTML=(n,side,mov)=>Array.from({length:n},(_,i)=>`<div class="star${mov?' mov':''}" data-home="${side}" style="--i:${i}"><svg><use href="#st"/></svg></div>`).join('');
+// El mensaje se guarda como función para poder traducirlo al cambiar de idioma
+const setMsg=(f,c)=>{last={f,c};msg.textContent=f(L());msg.className='msg'+(c?' '+c:'')};
+
+function applyLang(){
+  const t=L();document.documentElement.lang=lang;document.title=t.title;
+  document.querySelectorAll('[data-t]').forEach(el=>{el.innerHTML=t[el.dataset.t]});
+  document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===lang));
+  document.querySelector('label[for=res]').textContent=t.answer;
+  setVoice();if(last)setMsg(last.f,last.c);
+}
+document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>{
+  lang=b.dataset.lang;try{localStorage.setItem('sumas-lang',lang)}catch(e){}applyLang();
+}));
+
+function newSum(){
+  let a,b;do{a=rnd();b=rnd()}while(a===A&&b===B);
+  A=a;B=b;fails=0;done=false;
+  $('a').textContent=A;$('b').textContent=B;
+  skyA.innerHTML=skyB.innerHTML=drop.innerHTML='';skyA.classList.remove('on','grp');skyB.classList.remove('on','grp');
+  basket.hidden=true;count.textContent='0';
+  res.value='';res.disabled=false;check.hidden=false;next.hidden=true;
+  const a0=A,b0=B;setMsg(t=>t.ask(a0,b0));
+  res.focus({preventScroll:true});
+}
+
+function showStars(mov){
+  // En la fase de arrastrar: el cuadro con más estrellas se mueve entero; el otro, estrella a estrella
+  const big=A>=B?skyA:skyB;
+  skyA.innerHTML=starHTML(A,'skyA',mov&&big!==skyA);skyB.innerHTML=starHTML(B,'skyB',mov&&big!==skyB);
+  skyA.classList.add('on');skyB.classList.add('on');skyA.classList.remove('grp');skyB.classList.remove('grp');
+  if(mov)big.classList.add('grp');
+}
+
+$('form').addEventListener('submit',e=>{
+  e.preventDefault();
+  if(done)return newSum();
+  const v=res.value.trim();
+  const a0=A,b0=B,c0=A+B;
+  if(v===''){setMsg(t=>t.empty,'ko');res.focus();return}
+  if(+v===c0){
+    done=true;score++;$('score').textContent=score;try{localStorage.setItem('sumas-score',score)}catch(e){}
+    const k=Math.floor(Math.random()*5);
+    setMsg(t=>t.praise[k]+' '+a0+' + '+b0+' = '+c0,'ok');say(L().sayOk(L().praise[k],word(a0),word(b0),word(c0)));
+    res.disabled=true;check.hidden=true;next.hidden=false;next.focus();
+    if(!skyA.children.length)showStars(false);
+    return;
+  }
+  fails++;res.classList.remove('shake');void res.offsetWidth;res.classList.add('shake');
+  if(fails===1){
+    showStars(false);
+    setMsg(t=>t.fail1(a0,b0),'ko');
+    say(L().sayFail1);
+  }else if(fails===2){
+    showStars(true);basket.hidden=false;count.textContent='0';drop.innerHTML='';
+    setMsg(t=>t.fail2,'ko');
+    say(L().sayFail2);
+    basket.scrollIntoView({behavior:'smooth',block:'nearest'});
+  }else{
+    setMsg(t=>t.fail3,'ko');
+  }
+  res.select();
+});
+next.addEventListener('click',newSum);
+$('skip').addEventListener('click',newSum);
+
+function updateCount(spoken){const n=drop.querySelectorAll('.star').length;count.textContent=n;if(spoken)say(word(n));
+  if(n===A+B&&!done)setMsg(t=>t.all,'ok')}
+
+// Arrastrar y soltar con ratón o dedo
+document.addEventListener('pointerdown',e=>{
+  const s=e.target.closest('.star.mov, .sky.grp');if(!s||done)return;
+  e.preventDefault();
+  const r=s.getBoundingClientRect(),g=s.cloneNode(true);
+  g.removeAttribute('id');g.classList.add('ghost');g.style.width=r.width+'px';g.style.height=r.height+'px';
+  g.style.left=r.left+'px';g.style.top=r.top+'px';document.body.append(g);
+  s.classList.add('lift');drag={s,g,dx:e.clientX-r.left,dy:e.clientY-r.top};
+});
+const inBasket=(x,y)=>{const r=basket.getBoundingClientRect();return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom};
+document.addEventListener('pointermove',e=>{
+  if(!drag)return;
+  drag.g.style.left=(e.clientX-drag.dx)+'px';drag.g.style.top=(e.clientY-drag.dy)+'px';
+  basket.classList.toggle('hot',inBasket(e.clientX,e.clientY));
+});
+function endDrag(e){
+  if(!drag)return;
+  const {s,g}=drag;drag=null;g.remove();s.classList.remove('lift');basket.classList.remove('hot');
+  if(e.type==='pointercancel')return;
+  const over=inBasket(e.clientX,e.clientY),inside=s.parentElement===drop;
+  if(s.classList.contains('sky')){
+    // Todo el cuadro entra de golpe en la cesta
+    if(over){const pk=document.createElement('div');pk.className='pack';pk.append(...s.children);drop.prepend(pk);s.classList.remove('grp');updateCount(true)}
+    return;
+  }
+  if(over&&!inside){s.style.setProperty('--i',0);drop.append(s);updateCount(true)}
+  else if(!over&&inside){$(s.dataset.home).append(s);updateCount(true)}
+}
+document.addEventListener('pointerup',endDrag);
+document.addEventListener('pointercancel',endDrag);
+
+applyLang();
+newSum();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El tren de las bolas</title>
+<meta name="claude:search" content="Juego educativo para niños: un tren de vapor arrastra una fila de bolas amarillas y verdes agrupadas en bloques de 5 o de 10. Una o dos flechas señalan bolas y el jugador cuenta o suma y escribe el número con un teclado en pantalla. Tiene modo contar y modo sumar, dos niveles (30 y 100 bolas) y está en castellano, inglés y euskera. Parecido a un ábaco o rekenrek en forma de tren.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: alegre, de aula infantil, claro y sin ruido
+   IDEA: una maqueta de tren de juguete sobre la mesa; las bolas son los vagones
+   PICTURE: locomotora roja dibujada a mano tirando de la fila de bolas sobre su vía
+   COLOUR and TYPE: cielo azul vivo, hierba, rojo locomotora; bolas amarillo/verde; Baloo 2
+   LAYOUT: cabecera corta, la vía como protagonista, pregunta + teclado debajo */
+:root{color-scheme:light dark;--sky:light-dark(#bfe6ff,#10233a);--sky2:light-dark(#e9f7ff,#1a3554);--grass:light-dark(#7cc46a,#245b3a);--ink:light-dark(#16233a,#eef4ff);--card:light-dark(#ffffff,#18283f);--soft:light-dark(#5a6b85,#a9b8d0);--red:#e5383b;--blue:#2f6fe4;--yel:#ffcf2e;--grn:#2fb26a;--wood:light-dark(#8b5a34,#7a5236);--rail:light-dark(#5b6472,#9aa4b4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:linear-gradient(var(--sky),var(--sky2) 60%,var(--grass) 60.1%);background-attachment:fixed;color:var(--ink);font:17px/1.5 "Baloo 2",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<!-- Botón para volver al inicio (index.html). Se oculta si el juego ya está abierto dentro del inicio. -->
+<style>
+.home-bar{padding:10px max(4vw,14px) 0;max-width:1240px;margin:0 auto}
+.home-btn{display:inline-flex;align-items:center;gap:8px;background:#ffb703;color:#23203a;text-decoration:none;border-radius:999px;padding:4px 18px 4px 6px;min-height:46px;font:800 18px/1 "Baloo 2",system-ui,sans-serif;box-shadow:0 3px 0 #c98a00}
+.home-btn:hover{filter:brightness(1.05)}
+.home-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #c98a00}
+.home-btn:focus-visible{outline:4px solid #2f6fe4;outline-offset:3px}
+.home-btn svg{width:34px;height:34px;flex:none}
+</style>
+<nav class="home-bar" id="homeBar"><a class="home-btn" href="index.html" target="_top"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#fff"/><path d="M8 17l8-7 8 7M11 15v8h10v-8" stroke="#23203a" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="homeTxt">Inicio</span></a></nav>
+<script>
+(function(){
+  if(window.top!==window){document.getElementById('homeBar').hidden=true;return}
+  var W={es:'Inicio',en:'Home',eu:'Hasiera'},el=document.getElementById('homeTxt');
+  function upd(){el.textContent=W[(document.documentElement.lang||'es').slice(0,2)]||W.es}
+  new MutationObserver(upd).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  document.addEventListener('DOMContentLoaded',upd);upd();
+})();
+</script>
+<style>
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:18px max(4vw,14px) 6px;max-width:1240px;margin:auto}
+h1{margin:0;font-size:clamp(30px,5vw,46px);line-height:1.05;font-weight:800;text-wrap:balance}
+.sub{margin:2px 0 0;color:var(--soft);font-size:17px}
+.langs{display:flex;gap:6px;background:var(--card);padding:5px;border-radius:999px;box-shadow:0 2px 0 rgba(0,0,0,.08)}
+.langs button{border:0;background:none;min-height:40px;padding:0 14px;border-radius:999px;cursor:pointer;font-weight:700}
+.langs button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;padding:8px max(4vw,14px);max-width:1240px;margin:auto}
+.seg{display:flex;background:var(--card);border-radius:16px;padding:5px;gap:4px;box-shadow:0 2px 0 rgba(0,0,0,.08)}
+.seg button{border:0;background:none;border-radius:12px;padding:6px 14px;min-height:44px;cursor:pointer;text-align:left;line-height:1.15}
+.seg button b{display:block;font-size:17px}.seg button small{font-size:13px;color:var(--soft)}
+.seg button[aria-pressed=true]{background:var(--yel);color:#16233a}.seg button[aria-pressed=true] small{color:#4a3d00}
+.score{margin-left:auto;display:flex;gap:10px}
+.pill{background:var(--card);border-radius:16px;padding:6px 16px;text-align:center;box-shadow:0 2px 0 rgba(0,0,0,.08);line-height:1.1}
+.pill b{display:block;font-size:24px}.pill small{font-size:13px;color:var(--soft)}
+</style>
+<header>
+  <div><h1 id="t-title">El tren de las bolas</h1><p class="sub" id="t-sub"></p></div>
+  <div class="langs" role="group" aria-label="Idioma">
+    <button data-lang="es">Castellano</button><button data-lang="en">English</button><button data-lang="eu">Euskara</button>
+  </div>
+</header>
+<div class="bar">
+  <div class="seg" role="group" id="modes">
+    <button data-mode="count"><b data-t="count"></b><small data-t="countD"></small></button>
+    <button data-mode="add"><b data-t="add"></b><small data-t="addD"></small></button>
+  </div>
+  <div class="seg" role="group" id="levels">
+    <button data-level="1"><b data-t="l1"></b><small data-t="l1d"></small></button>
+    <button data-level="2"><b data-t="l2"></b><small data-t="l2d"></small></button>
+  </div>
+  <div class="score">
+    <div class="pill"><b id="sc">0</b><small data-t="score"></small></div>
+    <div class="pill"><b id="st">0</b><small data-t="streak"></small></div>
+  </div>
+</div>
+
+<style>
+.stage{max-width:1240px;margin:8px auto 0;padding:0 max(4vw,14px)}
+.yard{background:var(--card);border-radius:24px;padding:18px clamp(10px,2.5vw,26px) 22px;box-shadow:0 6px 0 rgba(0,0,0,.08)}
+.rail{display:flex;flex-wrap:wrap;align-items:flex-end;row-gap:6px}
+.loco,.blk{position:relative;padding:34px 0 14px;background:
+  linear-gradient(var(--rail),var(--rail)) left calc(100% - 9px)/100% 3px no-repeat,
+  repeating-linear-gradient(90deg,var(--wood) 0 6px,transparent 6px 14px) left calc(100% - 2px)/100% 9px no-repeat}
+.loco{width:118px;display:flex;align-items:flex-end}
+.loco svg{width:110px;height:auto;display:block;transform-origin:50% 100%}
+.loco.go svg{animation:chug .5s ease-in-out 3}
+@keyframes chug{50%{transform:translateY(-3px) rotate(-1.5deg)}}
+.puff{position:absolute;left:24px;top:8px;width:16px;height:16px;border-radius:50%;background:#dfe6ee;opacity:0}
+.loco.go .puff{animation:puff 1.4s ease-out}.loco.go .puff:nth-child(2){animation-delay:.3s}.loco.go .puff:nth-child(3){animation-delay:.6s}
+@keyframes puff{0%{opacity:.9;transform:none}100%{opacity:0;transform:translate(-26px,-26px) scale(2.4)}}
+.blk{display:flex;gap:3px;padding-right:9px}
+.ball{--s:34px;width:var(--s);height:var(--s);border-radius:50%;position:relative;flex:none;
+  background:radial-gradient(circle at 34% 30%,#fff9 0 14%,transparent 16%),radial-gradient(circle at 50% 50%,var(--c) 55%,color-mix(in srgb,var(--c),#000 28%));
+  box-shadow:0 2px 0 rgba(0,0,0,.18);transition:transform .2s,box-shadow .2s}
+.L2 .ball{--s:25px}
+.y{--c:var(--yel)}.g{--c:var(--grn)}
+.ball.s1{box-shadow:0 0 0 3px var(--red)}.ball.s2{box-shadow:0 0 0 3px var(--blue)}
+.ball.pop{transform:translateY(-5px)}
+.blk.hasA{padding-top:100px}
+.arrow{position:absolute;left:50%;bottom:calc(100% + 2px);transform:translateX(-50%);width:28px;display:flex;flex-direction:column;align-items:center;pointer-events:none;z-index:2}
+.arrow span{font-size:13px;font-weight:800;color:#fff;background:var(--a);border-radius:8px;min-width:22px;text-align:center;line-height:18px;margin-top:3px}
+.arrow i{width:0;height:0;border:9px solid transparent;border-top:12px solid var(--a);border-bottom:0;animation:bob 1s ease-in-out infinite}
+.a1{--a:var(--red)}.a2{--a:var(--blue)}.a3{--a:var(--grn)}
+@keyframes bob{50%{transform:translateY(-4px)}}
+.box{flex:none;width:70px;height:46px;font-size:26px;font-weight:800;text-align:center;border:3px solid var(--a);border-radius:12px;background:var(--card);color:var(--ink);pointer-events:auto;padding:0;box-shadow:0 3px 0 rgba(0,0,0,.12)}
+.box:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+.box[readonly]{background:var(--a);color:#fff;box-shadow:none}
+.box:disabled{opacity:.45}
+.box.shake{animation:shake .4s}
+.endbox{position:relative;display:flex;align-items:center;gap:8px;padding:100px 6px 14px 10px;--a:var(--grn);background:
+  linear-gradient(var(--rail),var(--rail)) left calc(100% - 9px)/100% 3px no-repeat,
+  repeating-linear-gradient(90deg,var(--wood) 0 6px,transparent 6px 14px) left calc(100% - 2px)/100% 9px no-repeat}
+.endbox b{font-size:20px;font-weight:800;color:var(--grn);white-space:nowrap}
+.endbox::before{content:"";position:absolute;left:4px;bottom:14px;width:4px;height:64px;background:var(--rail);border-radius:2px}
+.legend{margin:10px 2px 0;color:var(--soft);font-size:15px}
+</style>
+<section class="stage">
+  <div class="yard"><div class="rail" id="rail" aria-label="Tren"></div><p class="legend" id="hint"></p></div>
+</section>
+
+<style>
+.play{max-width:1240px;margin:16px auto 40px;padding:0 max(4vw,14px);display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px}
+.ask,.pad{background:var(--card);border-radius:24px;padding:20px 22px;box-shadow:0 6px 0 rgba(0,0,0,.08)}
+.steps{display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap}
+.steps span{font-size:13px;font-weight:700;padding:2px 10px;border-radius:999px;background:color-mix(in srgb,var(--soft),transparent 82%);color:var(--soft)}
+.steps span.on{background:var(--yel);color:#16233a}.steps span.done{background:var(--grn);color:#fff}
+.q{font-size:clamp(21px,2.6vw,28px);font-weight:700;line-height:1.2;margin:4px 0 12px;text-wrap:balance}
+.eq{font-size:clamp(26px,4vw,40px);font-weight:800;display:flex;gap:10px;align-items:center;flex-wrap:wrap;min-height:1.3em}
+.eq .n1{color:var(--red)}.eq .n2{color:var(--blue)}
+.ansrow{display:flex;gap:10px;align-items:center;margin-top:10px}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.fb{min-height:1.6em;font-size:21px;font-weight:700;margin-top:10px}
+.fb.ok{color:var(--grn)}.fb.bad{color:var(--red)}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-content:start}
+.pad button{min-height:56px;border:0;border-radius:14px;background:var(--sky2);font-size:26px;font-weight:800;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.12)}
+.pad button:active{transform:translateY(2px);box-shadow:none}
+.pad .go{background:var(--grn);color:#fff;font-size:20px}
+.btn{min-height:48px;border:0;border-radius:14px;padding:0 18px;font-weight:800;cursor:pointer;background:var(--grn);color:#fff;font-size:18px}
+.ghost{background:none;color:var(--soft);text-decoration:underline;font-weight:600;padding:0 6px}
+@media(max-width:760px){.play{grid-template-columns:minmax(0,1fr)}.score{margin-left:0}.loco{width:92px}.loco svg{width:86px}.ball{--s:28px}.L2 .ball{--s:22px}}
+</style>
+<section class="play">
+  <div class="ask">
+    <div class="steps" id="steps"></div>
+    <p class="q" id="q"></p>
+    <div class="eq" id="eq"></div>
+    <div class="ansrow"><button class="btn" id="check" type="button"></button></div>
+    <div class="fb" id="fb" role="status" aria-live="polite"></div>
+    <button class="btn ghost" id="newr" type="button"></button>
+  </div>
+  <div class="pad" id="pad"></div>
+</section>
+
+<script>
+{
+const T={
+ es:{title:'El tren de las bolas',sub:'Cuenta las bolas que arrastra la locomotora',count:'Contar',countD:'Una flecha',add:'Sumar',addD:'Dos flechas',l1:'Nivel 1',l1d:'Bloques de 5 · 30 bolas',l2:'Nivel 2',l2d:'Bloques de 10 · 100 bolas',score:'Aciertos',streak:'Racha',check:'Comprobar',newr:'Cambiar las flechas',
+  qCount:'¿Cuántas bolas hay desde el tren hasta la flecha?',qA:'¿Cuántas bolas hay desde el tren hasta la flecha 1?',qB:'¿Cuántas bolas hay entre la flecha 1 y la flecha 2?',qS:'Ahora suma los dos números. ¿Cuánto da?',
+  hCount:'Empieza a contar junto a la locomotora. La bola de la flecha también cuenta.',hA:'Empieza junto a la locomotora y cuenta hasta la flecha 1 (incluida).',hB:'Cuenta las bolas que vienen después de la flecha 1, hasta la flecha 2 (incluida).',hS:'Suma el número de la flecha 1 y el número del tramo azul.',
+  ok:'¡Muy bien! 🎉',okNext:'¡Muy bien! La flecha se mueve a otra bola…',bad:'No es correcto. ¡Vuelve a contar!',empty:'Escribe un número.',s1:'Flecha 1',s2:'Entre flechas',s3:'Suma',lang:'Idioma',train:'Tren',answer:'Respuesta',del:'Borrar',total:'Total ='},
+ en:{title:'The Ball Train',sub:'Count the balls the engine is pulling',count:'Count',countD:'One arrow',add:'Add',addD:'Two arrows',l1:'Level 1',l1d:'Blocks of 5 · 30 balls',l2:'Level 2',l2d:'Blocks of 10 · 100 balls',score:'Correct',streak:'Streak',check:'Check',newr:'Move the arrows',
+  qCount:'How many balls are there from the train to the arrow?',qA:'How many balls are there from the train to arrow 1?',qB:'How many balls are there between arrow 1 and arrow 2?',qS:'Now add the two numbers. What do you get?',
+  hCount:'Start counting next to the engine. The ball under the arrow counts too.',hA:'Start next to the engine and count up to arrow 1 (included).',hB:'Count the balls after arrow 1, up to arrow 2 (included).',hS:'Add the arrow 1 number and the blue stretch number.',
+  ok:'Well done! 🎉',okNext:'Well done! The arrow is moving to another ball…',bad:'Not quite. Count again!',empty:'Type a number.',s1:'Arrow 1',s2:'Between arrows',s3:'Sum',lang:'Language',train:'Train',answer:'Answer',del:'Delete',total:'Total ='},
+ eu:{title:'Bolen trena',sub:'Zenbatu lokomotorak daramatzan bolak',count:'Zenbatu',countD:'Gezi bat',add:'Batu',addD:'Bi gezi',l1:'1. maila',l1d:'5eko blokeak · 30 bola',l2:'2. maila',l2d:'10eko blokeak · 100 bola',score:'Asmatuak',streak:'Segida',check:'Egiaztatu',newr:'Geziak aldatu',
+  qCount:'Zenbat bola daude trenetik geziraino?',qA:'Zenbat bola daude trenetik 1. geziraino?',qB:'Zenbat bola daude 1. geziaren eta 2. geziaren artean?',qS:'Orain batu bi zenbakiak. Zenbat da?',
+  hCount:'Hasi zenbatzen lokomotoraren ondoan. Geziak seinalatzen duen bola ere zenbatzen da.',hA:'Hasi lokomotoraren ondoan eta zenbatu 1. geziraino (barne).',hB:'Zenbatu 1. geziaren ondorengo bolak, 2. geziraino (barne).',hS:'Batu 1. geziaren zenbakia eta tarte urdinaren zenbakia.',
+  ok:'Oso ondo! 🎉',okNext:'Oso ondo! Gezia beste bola batera doa…',bad:'Ez da zuzena. Zenbatu berriro!',empty:'Idatzi zenbaki bat.',s1:'1. gezia',s2:'Gezien artean',s3:'Batuketa',lang:'Hizkuntza',train:'Trena',answer:'Erantzuna',del:'Ezabatu',total:'Guztira ='}
+};
+const $=id=>document.getElementById(id);
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const S={lang:store.get('tb-lang')||'es',mode:store.get('tb-mode')||'count',level:+(store.get('tb-level')||1),a:0,b:0,step:0,score:0,streak:0,busy:false,last:0,boxes:[]};
+if(!T[S.lang])S.lang='es';
+const tr=k=>T[S.lang][k];
+const rand=(lo,hi)=>lo+Math.floor(Math.random()*(hi-lo+1));
+
+const LOCO=`<div class="puff"></div><div class="puff"></div><div class="puff"></div>
+<svg viewBox="0 0 120 84" aria-hidden="true">
+ <rect x="22" y="6" width="12" height="20" rx="2" fill="#3a3f4b"/><rect x="19" y="4" width="18" height="6" rx="2" fill="#2a2e37"/>
+ <rect x="10" y="26" width="66" height="30" rx="14" fill="#e5383b"/><rect x="10" y="26" width="66" height="9" rx="4" fill="#ff6b6e" opacity=".55"/>
+ <rect x="46" y="20" width="10" height="8" rx="3" fill="#ffcf2e"/>
+ <rect x="72" y="10" width="40" height="46" rx="4" fill="#c22a2d"/><rect x="68" y="6" width="48" height="8" rx="3" fill="#3a3f4b"/>
+ <rect x="80" y="18" width="24" height="18" rx="3" fill="#bfe6ff"/><rect x="80" y="18" width="24" height="5" fill="#fff" opacity=".6"/>
+ <circle cx="12" cy="40" r="6" fill="#ffcf2e"/><circle cx="12" cy="40" r="3" fill="#fff6c2"/>
+ <path d="M2 70 L14 54 L20 54 L20 70Z" fill="#3a3f4b"/>
+ <rect x="10" y="54" width="104" height="10" rx="3" fill="#2a2e37"/>
+ <g fill="#3a3f4b" stroke="#ffcf2e" stroke-width="3"><circle cx="34" cy="68" r="11"/><circle cx="60" cy="68" r="11"/><circle cx="96" cy="66" r="14"/></g>
+ <g fill="#ffcf2e"><circle cx="34" cy="68" r="3"/><circle cx="60" cy="68" r="3"/><circle cx="96" cy="66" r="4"/></g>
+ <rect x="32" y="66" width="66" height="4" rx="2" fill="#9aa4b4"/>
+ <rect x="112" y="52" width="8" height="5" rx="2" fill="#3a3f4b"/>
+</svg>`;
+
+function total(){return S.level===1?30:100}
+function bsize(){return S.level===1?5:10}
+
+function texts(){
+  document.documentElement.lang=S.lang;
+  document.title=tr('title');$('t-title').textContent=tr('title');$('t-sub').textContent=tr('sub');
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=tr(e.dataset.t));
+  $('check').textContent=tr('check');$('newr').textContent=tr('newr');
+  document.querySelector('.langs').setAttribute('aria-label',tr('lang'));$('rail').setAttribute('aria-label',tr('train'));S.boxes.forEach(b=>b.setAttribute('aria-label',tr('answer')));const eb=$('rail').querySelector('.endbox b');if(eb)eb.textContent=tr('total');
+  document.querySelectorAll('.langs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===S.lang));
+  document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===S.mode));
+  document.querySelectorAll('#levels button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.level===S.level));
+  $('pad').querySelector('[data-k=del]').setAttribute('aria-label',tr('del'));
+  question();
+}
+
+function buildTrain(){
+  const n=total(),k=bsize();let h='<div class="loco" id="loco">'+LOCO+'</div>';
+  for(let s=0;s<n;s+=k){h+='<div class="blk">';for(let i=s;i<s+k;i++)h+=`<div class="ball ${(s/k)%2?'g':'y'}" data-i="${i+1}"></div>`;h+='</div>'}
+  if(S.mode==='add')h+=`<div class="endbox"><b>${tr('total')}</b><input class="box" id="tbox" inputmode="numeric" autocomplete="off" maxlength="3"></div>`;
+  $('rail').innerHTML=h;$('rail').className='rail L'+S.level;
+}
+const ball=i=>$('rail').querySelector(`[data-i="${i}"]`);
+
+function placeArrows(){
+  $('rail').querySelectorAll('.arrow').forEach(a=>a.remove());
+  $('rail').querySelectorAll('.hasA').forEach(b=>b.classList.remove('hasA'));
+  $('rail').querySelectorAll('.s1,.s2').forEach(b=>b.classList.remove('s1','s2'));
+  const put=(i,cls,lab)=>{const a=document.createElement('div');a.className='arrow '+cls;
+    a.innerHTML='<input class="box" inputmode="numeric" autocomplete="off" maxlength="3">'+(lab?`<span>${lab}</span>`:'')+'<i></i>';
+    ball(i).appendChild(a);ball(i).parentNode.classList.add('hasA');return a.querySelector('input')};
+  S.boxes=S.mode==='count'?[put(S.a,'a1','')]:[put(S.a,'a1','1'),put(S.b,'a2','2'),$('tbox')];
+  S.boxes.forEach(b=>{b.value='';b.readOnly=false;b.setAttribute('aria-label',tr('answer'));
+    b.addEventListener('input',()=>{b.value=b.value.replace(/\D/g,'').slice(0,3)});
+    b.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();submit()}})});
+  activate();
+}
+
+function newRound(){
+  const n=total();
+  if(S.mode==='count'){let a;do{a=rand(S.level===1?2:5,n)}while(a===S.last&&n>2);S.a=a;S.last=a}
+  else{const lo=S.level===1?2:3;let a,c;do{a=rand(lo,n-lo-1);c=rand(lo,n-a)}while(a===S.last);S.a=a;S.b=a+c;S.last=a}
+  S.step=0;S.busy=false;placeArrows();$('fb').textContent='';$('fb').className='fb';question();
+}
+
+function question(){
+  const st=$('steps');
+  if(S.mode==='count'){st.innerHTML='';$('q').textContent=tr('qCount');$('hint').textContent=tr('hCount');$('eq').innerHTML='';return}
+  st.innerHTML=['s1','s2','s3'].map((k,i)=>`<span class="${i<S.step?'done':i===S.step?'on':''}">${i+1}. ${tr(k)}</span>`).join('');
+  $('q').textContent=tr(['qA','qB','qS'][S.step]);$('hint').textContent=tr(['hA','hB','hS'][S.step]);
+  const c=S.b-S.a,q='<span>?</span>';
+  $('eq').innerHTML=S.step===0?'':`<span class="n1">${S.a}</span><span>+</span>${S.step>=2?`<span class="n2">${c}</span>`:q}<span>=</span>${q}`;
+}
+
+const cur=()=>S.boxes[S.mode==='count'?0:S.step];
+const touch=matchMedia('(pointer:coarse)').matches;
+function activate(){S.boxes.forEach((b,i)=>{const on=b===cur();b.disabled=!on&&!b.readOnly;});const c=cur();if(c&&!touch)c.focus({preventScroll:true});if(c)c.scrollIntoView({block:'nearest',behavior:'smooth'})}
+let ac=null;
+function tone(ok){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const t=ac.currentTime;(ok?[523,659,784]:[220,180]).forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.type=ok?'triangle':'square';g.gain.setValueAtTime(.0001,t+i*.12);g.gain.exponentialRampToValueAtTime(.12,t+i*.12+.02);g.gain.exponentialRampToValueAtTime(.0001,t+i*.12+.18);o.connect(g).connect(ac.destination);o.start(t+i*.12);o.stop(t+i*.12+.2)})}catch(e){}}
+
+function mark(from,to,cls){for(let i=from;i<=to;i++){const b=ball(i);b.classList.add(cls);setTimeout(()=>b.classList.add('pop'),(i-from)*18);setTimeout(()=>b.classList.remove('pop'),(i-from)*18+260)}}
+function cheer(){const l=$('loco');l.classList.remove('go');void l.offsetWidth;l.classList.add('go')}
+
+function submit(){
+  if(S.busy)return;
+  const box=cur(),v=box.value.trim();
+  if(!/^\d+$/.test(v)){fb(tr('empty'),'bad');return}
+  const n=+v,c=S.b-S.a;
+  const want=S.mode==='count'?S.a:[S.a,c,S.b][S.step];
+  if(n!==want){
+    S.streak=0;$('st').textContent=0;fb(tr('bad'),'bad');tone(false);
+    box.classList.remove('shake');void box.offsetWidth;box.classList.add('shake');box.value='';if(!touch)box.focus();return}
+  box.readOnly=true;
+  tone(true);
+  if(S.mode==='count'||S.step===2){
+    S.score++;S.streak++;$('sc').textContent=S.score;$('st').textContent=S.streak;cheer();
+    if(S.mode==='count')mark(1,S.a,'s1');
+    fb(tr('okNext'),'ok');S.busy=true;setTimeout(newRound,1900);return}
+  if(S.step===0)mark(1,S.a,'s1');else mark(S.a+1,S.b,'s2');
+  S.step++;activate();fb(tr('ok'),'ok');question();
+}
+function fb(t,c){$('fb').textContent=t;$('fb').className='fb '+c}
+
+$('pad').innerHTML=[1,2,3,4,5,6,7,8,9].map(d=>`<button type="button" data-k="${d}">${d}</button>`).join('')+'<button type="button" data-k="del">⌫</button><button type="button" data-k="0">0</button><button type="button" class="go" data-k="ok">✓</button>';
+$('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k,a=cur();if(!a||a.readOnly)return;
+  if(k==='del')a.value=a.value.slice(0,-1);else if(k==='ok')submit();else if(a.value.length<3)a.value+=k});
+$('check').addEventListener('click',submit);
+$('newr').addEventListener('click',()=>{S.streak=0;$('st').textContent=0;newRound()});
+document.querySelector('.langs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.lang=b.dataset.lang;store.set('tb-lang',S.lang);texts()});
+$('modes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.mode=b.dataset.mode;store.set('tb-mode',S.mode);start()});
+$('levels').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.level=+b.dataset.level;store.set('tb-level',S.level);start()});
+
+function start(){S.last=0;buildTrain();newRound();texts()}
+start();
+}
+</script>
+</body>
+</html>
