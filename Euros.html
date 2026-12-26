@@ -61,8 +61,18 @@ header h1{font-size:clamp(24px,3vw,32px);font-weight:800;display:flex;align-item
     <button type="button" data-lang="en" aria-pressed="false">English</button>
     <button type="button" data-lang="eu" aria-pressed="false">Euskara</button>
   </div>
-  <div class="lvl" role="group" id="levels" aria-label="Nivel">
-    <span data-i18n="level">Nivel:</span>
+  <div class="lvl" role="group" id="games" aria-labelledby="games-t">
+    <span id="games-t" data-i18n="game">Juego:</span>
+    <button type="button" data-game="pay" data-i18n="gPay" aria-pressed="true">Pagar</button>
+    <button type="button" data-game="change" data-i18n="gChange" aria-pressed="false">Dar el cambio</button>
+  </div>
+  <div class="lvl" role="group" id="modes" aria-labelledby="modes-t">
+    <span id="modes-t" data-i18n="level">Nivel:</span>
+    <button type="button" data-mode="1" data-i18n="mode1" aria-pressed="true">1 (con ayuda)</button>
+    <button type="button" data-mode="2" data-i18n="mode2" aria-pressed="false">2 (sin ayuda)</button>
+  </div>
+  <div class="lvl" role="group" id="levels" aria-labelledby="levels-t">
+    <span id="levels-t" data-i18n="amount">Cantidad:</span>
     <button type="button" data-max="1000" data-i18n="easy" aria-pressed="false">Fácil (hasta 10 €)</button>
     <button type="button" data-max="10000" data-i18n="mid" aria-pressed="true">Medio (hasta 100 €)</button>
     <button type="button" data-max="100000" data-i18n="hard" aria-pressed="false">Difícil (hasta 1.000 €)</button>
@@ -98,6 +108,11 @@ main{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp
 .target{background:var(--eu);color:#fff;border-radius:20px;padding:22px 24px;position:relative;overflow:hidden}
 .target p{margin:0;font-size:16px;opacity:.85}
 .target .amt{font-size:clamp(44px,7vw,72px);font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* Juego del cambio: precio y dinero que entrega el cliente */
+.given{margin-top:14px;padding-top:14px;border-top:2px solid rgba(255,255,255,.3)}
+.given[hidden]{display:none}
+.change .target .amt{font-size:clamp(34px,4.5vw,50px)}
+.givenp{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:12px;zoom:.7}
 .status{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;justify-content:space-between}
 .sum{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
 .sum span{white-space:nowrap}
@@ -118,6 +133,7 @@ main{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp
 .btn{min-height:48px;padding:10px 20px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-weight:600}
 .btn.main{background:var(--ok);border-color:var(--ok);color:#fff;font-size:18px}
 .btn[disabled]{opacity:.45;cursor:not-allowed}
+.nohelp .bar{display:none} /* nivel 2: la barra daría pistas de lo que falta */
 .done .target{background:var(--ok)}
 .done .bar div{background:var(--ok)}
 .done #coins .pick,.done #bills .pick{pointer-events:none;opacity:.55}
@@ -127,6 +143,11 @@ main{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp
   <div class="target">
     <p id="h-pago" data-i18n="pay">Paga exactamente</p>
     <div class="amt" id="amt">0,00 €</div>
+    <div class="given" id="given" hidden>
+      <p data-i18n="gives">El cliente te da</p>
+      <div class="amt" id="givenAmt"></div>
+      <div class="givenp" id="givenPieces" aria-hidden="true"></div>
+    </div>
   </div>
   <div class="status">
     <div class="sum"><span data-i18n="sofar">Llevas:</span> <span id="sum">0,00 €</span></div>
@@ -208,22 +229,34 @@ ${b.arch}
 });
 // Textos en los tres idiomas
 const T={
-  es:{loc:'es-ES',title:'Juega con euros',lang:'Idioma:',level:'Nivel:',easy:'Fácil (hasta 10 €)',mid:'Medio (hasta 100 €)',hard:'Difícil (hasta 1.000 €)',
+  es:{ch:{pay:'La compra cuesta',sofar:'Devuelves:',next:'Nueva compra',paid:'Cambio devuelto',win:'¡Cambio correcto!',
+        empty:'Calcula el cambio y pulsa monedas y billetes para devolverlo. Pulsa una pieza aquí para seleccionarla.',
+        left:x=>'Te falta devolver '+x,left2:'Todavía falta cambio.',over:x=>'Devuelves '+x+' de más. Quita alguna pieza.',over2:'Devuelves de más. Quita alguna pieza.'},
+      game:'Juego:',gPay:'Pagar',gChange:'Dar el cambio',gives:'El cliente te da',
+      loc:'es-ES',title:'Juega con euros',lang:'Idioma:',level:'Nivel:',mode1:'1 (con ayuda)',mode2:'2 (sin ayuda)',amount:'Cantidad:',easy:'Fácil (hasta 10 €)',mid:'Medio (hasta 100 €)',hard:'Difícil (hasta 1.000 €)',
       score:'Aciertos: ',coins:'Monedas',bills:'Billetes',pay:'Paga exactamente',sofar:'Llevas:',next:'Nueva cantidad',undo:'Quitar la última',clear:'Vaciar',
       empty:'Pulsa monedas y billetes para pagar la cantidad. Pulsa una pieza aquí para seleccionarla.',win:'¡Correcto! Cantidad exacta.',
-      over:x=>'Te has pasado '+x+'. Quita alguna pieza.',left:x=>'Te faltan '+x,add:x=>'Añadir '+x,del:x=>'Seleccionar '+x,paid:'Dinero pagado',
+      over:x=>'Te has pasado '+x+'. Quita alguna pieza.',left:x=>'Te faltan '+x,over2:'Te has pasado. Quita alguna pieza.',left2:'Todavía falta dinero.',add:x=>'Añadir '+x,del:x=>'Seleccionar '+x,paid:'Dinero pagado',
       group:'Agrupar',split:'Dividir',delsel:'Eliminar seleccionadas',none:'Pulsa las piezas para seleccionarlas.',
       sel:(n,x)=>'Seleccionadas: '+n+(n===1?' pieza':' piezas')+' ('+x+'). Pulsa en un hueco del cuadro para deseleccionar todo.'},
-  en:{loc:'en-IE',title:'Play with euros',lang:'Language:',level:'Level:',easy:'Easy (up to €10)',mid:'Medium (up to €100)',hard:'Hard (up to €1,000)',
+  en:{ch:{pay:'The shopping costs',sofar:'You give back:',next:'New purchase',paid:'Change given back',win:'Correct change!',
+        empty:'Work out the change and tap coins and banknotes to give it back. Tap a piece here to select it.',
+        left:x=>x+' still to give back',left2:'Not enough change yet.',over:x=>'You are giving back '+x+' too much. Remove a piece.',over2:'You are giving back too much. Remove a piece.'},
+      game:'Game:',gPay:'Pay',gChange:'Give change',gives:'The customer gives you',
+      loc:'en-IE',title:'Play with euros',lang:'Language:',level:'Level:',mode1:'1 (with help)',mode2:'2 (no help)',amount:'Amount:',easy:'Easy (up to €10)',mid:'Medium (up to €100)',hard:'Hard (up to €1,000)',
       score:'Correct: ',coins:'Coins',bills:'Banknotes',pay:'Pay exactly',sofar:'So far:',next:'New amount',undo:'Remove last',clear:'Clear',
       empty:'Tap coins and banknotes to pay the amount. Tap a piece here to select it.',win:'Correct! Exact amount.',
-      over:x=>'You are '+x+' over. Remove a piece.',left:x=>x+' still to go',add:x=>'Add '+x,del:x=>'Select '+x,paid:'Money paid',
+      over:x=>'You are '+x+' over. Remove a piece.',left:x=>x+' still to go',over2:'You are over. Remove a piece.',left2:'Not enough money yet.',add:x=>'Add '+x,del:x=>'Select '+x,paid:'Money paid',
       group:'Combine',split:'Split',delsel:'Delete selected',none:'Tap pieces to select them.',
       sel:(n,x)=>'Selected: '+n+(n===1?' piece':' pieces')+' ('+x+'). Tap an empty spot in the box to deselect all.'},
-  eu:{loc:'eu-ES',title:'Jolastu euroekin',lang:'Hizkuntza:',level:'Maila:',easy:'Erraza (10 € arte)',mid:'Ertaina (100 € arte)',hard:'Zaila (1.000 € arte)',
+  eu:{ch:{pay:'Erosketaren prezioa',sofar:'Itzulita:',next:'Erosketa berria',paid:'Itzulitako dirua',win:'Itzuli zuzena!',
+        empty:'Kalkulatu itzulia eta sakatu txanponak eta billeteak emateko. Sakatu hemengo pieza bat hautatzeko.',
+        left:x=>'Itzultzeko falta da: '+x,left2:'Oraindik dirua falta da itzultzeko.',over:x=>'Gehiegi itzuli duzu: '+x+' soberan. Kendu piezaren bat.',over2:'Gehiegi itzuli duzu. Kendu piezaren bat.'},
+      game:'Jokoa:',gPay:'Ordaindu',gChange:'Eman itzulia',gives:'Bezeroak eman dizu',
+      loc:'eu-ES',title:'Jolastu euroekin',lang:'Hizkuntza:',level:'Maila:',mode1:'1 (laguntzarekin)',mode2:'2 (laguntzarik gabe)',amount:'Kopurua:',easy:'Erraza (10 € arte)',mid:'Ertaina (100 € arte)',hard:'Zaila (1.000 € arte)',
       score:'Asmatuak: ',coins:'Txanponak',bills:'Billeteak',pay:'Ordaindu zehazki',sofar:'Guztira:',next:'Kopuru berria',undo:'Kendu azkena',clear:'Hustu',
       empty:'Sakatu txanponak eta billeteak kopurua ordaintzeko. Sakatu hemengo pieza bat hautatzeko.',win:'Zuzena! Kopuru zehatza.',
-      over:x=>'Soberan: '+x+'. Kendu piezaren bat.',left:x=>'Falta da: '+x,add:x=>'Gehitu '+x,del:x=>'Hautatu '+x,paid:'Ordaindutako dirua',
+      over:x=>'Soberan: '+x+'. Kendu piezaren bat.',left:x=>'Falta da: '+x,over2:'Soberan dago. Kendu piezaren bat.',left2:'Oraindik dirua falta da.',add:x=>'Gehitu '+x,del:x=>'Hautatu '+x,paid:'Ordaindutako dirua',
       group:'Elkartu',split:'Zatitu',delsel:'Ezabatu hautatuak',none:'Sakatu piezak hautatzeko.',
       sel:(n,x)=>'Hautatuak: '+n+' pieza ('+x+'). Sakatu laukiko leku huts batean dena desautatzeko.'}
 };
@@ -328,6 +361,8 @@ COINS.forEach(c=>c.html=coinSVG(c));
 const ALL=[...COINS,...BILLS];
 const byV=Object.fromEntries(ALL.map(x=>[x.v,x]));
 
+let game='pay',price=0,given=0; // en 'change', target es el cambio: given - price
+let mode=1; // 1: se ve cuánto falta; 2: no se ve
 let max=10000,target=0,paid=[],wins=0,uid=0;
 const fresh=new Set(); // piezas recién añadidas (para animarlas una sola vez)
 const DEN=ALL.map(x=>x.v).sort((a,b)=>b-a);
@@ -342,6 +377,7 @@ const locked=()=>$('counter').classList.contains('done');
 
 function setLang(code){
   L=T[code]||T.es;
+  if(game==='change')L={...L,...L.ch};
   fmt=new Intl.NumberFormat(L.loc,{style:'currency',currency:'EUR'});
   document.documentElement.lang=code;
   document.title=L.title;
@@ -353,16 +389,41 @@ function setLang(code){
   $('bills').innerHTML=BILLS.map(b=>`<button class="pick" type="button" data-v="${b.v}" aria-label="${L.add(eur(b.v))}">${b.html}</button>`).join('');
   $('score').textContent=L.score+wins;
   try{localStorage.setItem('euros-lang',code)}catch(e){}
-  if(target){$('amt').textContent=eur(target);render()}
+  if(target){showTarget();render()}
+}
+
+function showTarget(){
+  const ch=game==='change';
+  $('counter').classList.toggle('change',ch);
+  $('given').hidden=!ch;
+  $('amt').textContent=eur(ch?price:target);
+  if(ch){$('givenAmt').textContent=eur(given);$('givenPieces').innerHTML=greedy(given).map(v=>byV[v].html).join('')}
+}
+
+// Cantidades con las que un cliente pagaría "c": redondea hacia arriba y no entrega piezas de sobra
+function payments(c){
+  const out=new Set();
+  for(const d of DEN){
+    if(d<100)continue;
+    const g=Math.ceil(c/d)*d;
+    if(g>c&&g<=max&&greedy(g).at(-1)>g-c)out.add(g);
+  }
+  return [...out];
 }
 
 function newTarget(){
-  // Cantidad aleatoria entre 0,01 € y el máximo del nivel; en difícil, a veces en euros redondos
-  let c=1+Math.floor(Math.random()*max);
-  if(max>=100000&&Math.random()<.5)c=Math.round(c/100)*100||100;
-  target=c;paid=[];
+  // Cantidad aleatoria entre 0,01 € y el máximo del nivel; en difícil, siempre con céntimos (nunca acaba en ,00)
+  let c,opts;
+  do{
+    c=1+Math.floor(Math.random()*max);
+    if(max>=100000&&c%100===0)c-=1+Math.floor(Math.random()*99);
+    opts=game==='change'?payments(c):null;
+  }while(opts&&!opts.length);
+  if(opts){price=c;given=opts[Math.floor(Math.random()*opts.length)];target=given-price}
+  else target=c;
+  paid=[];
   $('counter').classList.remove('done');
-  $('amt').textContent=eur(target);
+  showTarget();
   render();
 }
 
@@ -378,9 +439,9 @@ function render(){
   bar.style.background=s>target?'var(--bad)':'';
   m.className='msg';
   const win=s===target;
-  if(win){m.textContent=L.win;m.classList.add('win')}
-  else if(s>target){m.textContent=L.over(eur(s-target));m.classList.add('over')}
-  else m.textContent=L.left(eur(target-s));
+  if(win){m.textContent=L.win+(game==='change'?' '+eur(given)+' − '+eur(price)+' = '+eur(target):'');m.classList.add('win')}
+  else if(s>target){m.textContent=mode===2?L.over2:L.over(eur(s-target));m.classList.add('over')}
+  else m.textContent=mode===2?L.left2:L.left(eur(target-s));
   $('next').disabled=!win;
   $('delsel').disabled=win||!sel.length;
   $('group').disabled=win||sel.length<2||greedy(sv).length>=sel.length;
@@ -438,6 +499,14 @@ $('next').addEventListener('click',newTarget);
 document.querySelectorAll('#levels button').forEach(b=>b.addEventListener('click',()=>{
   document.querySelectorAll('#levels button').forEach(x=>x.setAttribute('aria-pressed',x===b));
   max=+b.dataset.max;newTarget();
+}));
+document.querySelectorAll('#games button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('#games button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  game=b.dataset.game;target=0;setLang(document.documentElement.lang);newTarget();
+}));
+document.querySelectorAll('#modes button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('#modes button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  mode=+b.dataset.mode;$('counter').classList.toggle('nohelp',mode===2);newTarget();
 }));
 document.querySelectorAll('#langs button').forEach(b=>b.addEventListener('click',()=>setLang(b.dataset.lang)));
 

@@ -9,7 +9,7 @@
 <style>
 :root{
   --bg:#fff7e8;--ink:#23203a;--soft:#6b6580;--card:#fff;--line:#eadfc8;--acc:#ffb703;
-  --c1:#003399;--c2:#2f6b4f;--c3:#13235b;--c4:#e5383b;
+  --c1:#003399;--c2:#2f6b4f;--c3:#13235b;--c4:#e5383b;--c5:#a65a1f;--c6:#6a3fa0;
 }
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -40,7 +40,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 .grid{flex:1;display:grid;grid-template-columns:repeat(2,1fr);gap:clamp(14px,2.5vw,26px);
   max-width:1180px;width:100%;margin:0 auto;padding:clamp(18px,3vw,34px) max(4vw,14px) 40px;align-content:start}
-@media (min-width:1100px){.grid{grid-template-columns:repeat(4,1fr)}}
+@media (min-width:900px){.grid{grid-template-columns:repeat(3,1fr)}}
 @media (max-width:560px){.grid{grid-template-columns:1fr}}
 .game{position:relative;display:flex;flex-direction:column;text-align:left;border:0;padding:0;border-radius:28px;overflow:hidden;
   background:var(--card);box-shadow:0 6px 0 var(--sh),0 14px 30px rgba(35,32,58,.12);transition:transform .15s,box-shadow .15s}
@@ -57,6 +57,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .game[data-id=sillas]{--c:var(--c2);--sh:#1f4a36}
 .game[data-id=sumas]{--c:var(--c3);--sh:#0b1540}
 .game[data-id=tren]{--c:var(--c4);--sh:#a32628}
+.game[data-id=abaco]{--c:var(--c5);--sh:#743c12}
+.game[data-id=regletas]{--c:var(--c6);--sh:#472870}
 
 /* ---------- Juego ---------- */
 #player{position:fixed;inset:0;display:none;flex-direction:column;background:var(--bg);z-index:5}
@@ -145,6 +147,27 @@ button{font:inherit;color:inherit;cursor:pointer}
       </svg></span>
       <span class="txt"><b data-t="g4"></b><small data-t="d4"></small><span class="play"><i>▶</i><span data-t="play"></span></span></span>
     </button>
+
+    <!-- Ábaco -->
+    <button class="game" type="button" data-id="abaco">
+      <span class="pic" aria-hidden="true"><svg viewBox="0 0 400 300">
+        <rect x="65" y="45" width="10" height="190" rx="5" fill="#f3dfc4"/><g fill="#e5383b" stroke="#fff" stroke-width="3"><rect x="36" y="205" width="68" height="28" rx="14"/><rect x="36" y="175" width="68" height="28" rx="14"/><rect x="36" y="145" width="68" height="28" rx="14"/></g>
+        <rect x="152" y="45" width="10" height="190" rx="5" fill="#f3dfc4"/><g fill="#2f6fe4" stroke="#fff" stroke-width="3"><rect x="123" y="205" width="68" height="28" rx="14"/><rect x="123" y="175" width="68" height="28" rx="14"/><rect x="123" y="145" width="68" height="28" rx="14"/><rect x="123" y="115" width="68" height="28" rx="14"/><rect x="123" y="85" width="68" height="28" rx="14"/></g>
+        <rect x="239" y="45" width="10" height="190" rx="5" fill="#f3dfc4"/><g fill="#2a9d5c" stroke="#fff" stroke-width="3"><rect x="210" y="205" width="68" height="28" rx="14"/><rect x="210" y="175" width="68" height="28" rx="14"/></g>
+        <rect x="326" y="45" width="10" height="190" rx="5" fill="#f3dfc4"/><g fill="#e5383b" stroke="#fff" stroke-width="3"><rect x="297" y="205" width="68" height="28" rx="14"/><rect x="297" y="175" width="68" height="28" rx="14"/><rect x="297" y="145" width="68" height="28" rx="14"/><rect x="297" y="115" width="68" height="28" rx="14"/></g>
+        <rect x="22" y="234" width="356" height="24" rx="8" fill="#5a3216"/>
+      </svg></span>
+      <span class="txt"><b data-t="g5"></b><small data-t="d5"></small><span class="play"><i>▶</i><span data-t="play"></span></span></span>
+    </button>
+
+    <!-- Regletas -->
+    <button class="game" type="button" data-id="regletas">
+      <span class="pic" aria-hidden="true"><svg viewBox="0 0 400 300">
+        <g stroke="#fff" stroke-width="3"><rect x="50" y="36" width="30" height="34" rx="7" fill="#fff"/><rect x="50" y="75" width="60" height="34" rx="7" fill="#d62828"/><rect x="50" y="114" width="90" height="34" rx="7" fill="#8fd14f"/><rect x="50" y="153" width="120" height="34" rx="7" fill="#f48fb1"/><rect x="50" y="192" width="150" height="34" rx="7" fill="#ffd60a"/><rect x="50" y="231" width="300" height="34" rx="7" fill="#f77f00"/></g>
+        <text x="290" y="130" font-size="84" font-weight="800" fill="#fff" text-anchor="middle" font-family="Baloo 2,sans-serif">25</text>
+      </svg></span>
+      <span class="txt"><b data-t="g6"></b><small data-t="d6"></small><span class="play"><i>▶</i><span data-t="play"></span></span></span>
+    </button>
   </main>
 </div>
 
@@ -161,24 +184,32 @@ const GAMES={
   euros:{file:'Euros.html',key:'euros-lang',t:'g1'},
   sillas:{file:'SillasPerros.html',key:'sp-lang',t:'g2'},
   sumas:{file:'SumasEstrellas.html',key:'sumas-lang',t:'g3'},
-  tren:{file:'TrenBolas.html',key:'tb-lang',t:'g4'}
+  tren:{file:'TrenBolas.html',key:'tb-lang',t:'g4'},
+  abaco:{file:'Abaco.html',key:'ab-lang',t:'g5'},
+  regletas:{file:'Regletas.html',key:'rg-lang',t:'g6'}
 };
 const T={
   es:{title:['¡A ','ju','ga','r!'],sub:'Elige un juego y aprende mates jugando',play:'Jugar',back:'Inicio',
       g1:'Juega con euros',d1:'Monedas y billetes: paga y cuenta el dinero.',
       g2:'Sillas y perros',d2:'¿Hay sillas para todos los perritos?',
       g3:'Sumas con estrellas',d3:'Cuenta las estrellas y suma.',
-      g4:'El tren de las bolas',d4:'Cuenta y suma las bolas del tren.'},
+      g4:'El tren de las bolas',d4:'Cuenta y suma las bolas del tren.',
+      g5:'El ábaco',d5:'Lee y forma números con fichas.',
+      g6:'Las regletas',d6:'Lee y forma números hasta 100 con regletas de colores.'},
   en:{title:["Let's",' pl','a','y!'],sub:'Pick a game and learn maths by playing',play:'Play',back:'Home',
       g1:'Play with euros',d1:'Coins and notes: pay and count money.',
       g2:'Chairs and dogs',d2:'Is there a chair for every puppy?',
       g3:'Star sums',d3:'Count the stars and add them up.',
-      g4:'The bead train',d4:'Count and add the beads on the train.'},
+      g4:'The bead train',d4:'Count and add the beads on the train.',
+      g5:'The abacus',d5:'Read and build numbers with beads.',
+      g6:'Number rods',d6:'Read and build numbers up to 100 with coloured rods.'},
   eu:{title:['Jo','la','s',' egin!'],sub:'Aukeratu joko bat eta ikasi matematika jolastuz',play:'Jolastu',back:'Hasiera',
       g1:'Euroekin jolastu',d1:'Txanponak eta billeteak: ordaindu eta zenbatu dirua.',
       g2:'Aulkiak eta txakurrak',d2:'Aulkirik ba al dago txakurkume guztientzat?',
       g3:'Batuketak izarrekin',d3:'Zenbatu izarrak eta batu.',
-      g4:'Bolen trena',d4:'Zenbatu eta batu trenaren bolak.'}
+      g4:'Bolen trena',d4:'Zenbatu eta batu trenaren bolak.',
+      g5:'Abakoa',d5:'Irakurri eta osatu zenbakiak fitxekin.',
+      g6:'Erregeletak',d6:'Irakurri eta osatu 100 arteko zenbakiak koloretako erregeletekin.'}
 };
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const $=id=>document.getElementById(id);
