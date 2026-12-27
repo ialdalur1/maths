@@ -9,7 +9,7 @@
 <style>
 :root{
   --bg:#fff7e8;--ink:#23203a;--soft:#6b6580;--card:#fff;--line:#eadfc8;--acc:#ffb703;
-  --c1:#003399;--c2:#2f6b4f;--c3:#13235b;--c4:#e5383b;--c5:#a65a1f;--c6:#6a3fa0;
+  --c1:#003399;--c2:#2f6b4f;--c3:#13235b;--c4:#e5383b;--c5:#a65a1f;--c6:#6a3fa0;--c7:#0b7285;--c8:#c2330a;
 }
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -59,6 +59,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .game[data-id=tren]{--c:var(--c4);--sh:#a32628}
 .game[data-id=abaco]{--c:var(--c5);--sh:#743c12}
 .game[data-id=regletas]{--c:var(--c6);--sh:#472870}
+.game[data-id=cuadrado]{--c:var(--c7);--sh:#074c59}
+.game[data-id=puente]{--c:var(--c8);--sh:#842105}
 
 /* ---------- Juego ---------- */
 #player{position:fixed;inset:0;display:none;flex-direction:column;background:var(--bg);z-index:5}
@@ -168,6 +170,30 @@ button{font:inherit;color:inherit;cursor:pointer}
       </svg></span>
       <span class="txt"><b data-t="g6"></b><small data-t="d6"></small><span class="play"><i>▶</i><span data-t="play"></span></span></span>
     </button>
+
+    <!-- Cuadrado de sumas -->
+    <button class="game" type="button" data-id="cuadrado">
+      <span class="pic" aria-hidden="true"><svg viewBox="0 0 400 300">
+        <rect x="80" y="30" width="240" height="240" rx="26" fill="#23203a"/>
+        <path d="M88 147V56a18 18 0 0 1 18-18h188a18 18 0 0 1 18 18v91z" fill="#ffb703"/>
+        <path d="M88 153h109v109h-91a18 18 0 0 1-18-18z" fill="#fff"/><path d="M203 153h109v91a18 18 0 0 1-18 18h-91z" fill="#fff"/>
+        <g font-size="76" font-weight="800" text-anchor="middle" font-family="Baloo 2,sans-serif"><text x="200" y="119" fill="#23203a">20</text><text x="142" y="234" fill="#23203a">12</text><text x="258" y="234" fill="#2f6fe4">?</text></g>
+      </svg></span>
+      <span class="txt"><b data-t="g7"></b><small data-t="d7"></small><span class="play"><i>▶</i><span data-t="play"></span></span></span>
+    </button>
+
+    <!-- Puente de lava -->
+    <button class="game" type="button" data-id="puente">
+      <span class="pic" aria-hidden="true"><svg viewBox="0 0 400 300">
+        <g fill="#ff8a1f" opacity=".75"><ellipse cx="80" cy="60" rx="60" ry="24"/><ellipse cx="330" cy="235" rx="55" ry="22"/></g><g fill="#ffc23d" opacity=".8"><ellipse cx="105" cy="118" rx="30" ry="12"/><ellipse cx="300" cy="38" rx="38" ry="13"/><ellipse cx="150" cy="278" rx="34" ry="10"/></g>
+        <g fill="#4a1c0a" transform="translate(0 13)"><rect x="40" y="170" width="80" height="80"/><rect x="120" y="170" width="80" height="80"/><rect x="200" y="170" width="80" height="80"/><rect x="200" y="90" width="80" height="80"/><rect x="280" y="90" width="80" height="80"/></g>
+        <g fill="#c98b4e" stroke="#fff0d2" stroke-width="4"><rect x="40" y="170" width="80" height="80"/><rect x="120" y="170" width="80" height="80"/><rect x="200" y="170" width="80" height="80"/><rect x="200" y="90" width="80" height="80"/><rect x="280" y="90" width="80" height="80"/></g>
+        <circle cx="320" cy="130" r="33" fill="#fff"/><circle cx="320" cy="130" r="26" fill="#1f7a4d"/><path d="M312 149v-38" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M314 111l22 9-22 9z" fill="#ffd23f"/>
+        <g transform="translate(80 210) rotate(90)" stroke="#23203a" stroke-width="3"><rect x="-14" y="7" width="28" height="21" rx="7" fill="#ffb703"/><rect x="-30" y="-11" width="60" height="23" rx="11" fill="#2f6fe4"/><path d="M-13-9Q0-34 13-9z" fill="#a32628"/><circle r="15" fill="#e5383b"/></g>
+        <path d="M133 210h46m-15-15 15 15-15 15" stroke="#fff" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg></span>
+      <span class="txt"><b data-t="g8"></b><small data-t="d8"></small><span class="play"><i>▶</i><span data-t="play"></span></span></span>
+    </button>
   </main>
 </div>
 
@@ -186,7 +212,9 @@ const GAMES={
   sumas:{file:'SumasEstrellas.html',key:'sumas-lang',t:'g3'},
   tren:{file:'TrenBolas.html',key:'tb-lang',t:'g4'},
   abaco:{file:'Abaco.html',key:'ab-lang',t:'g5'},
-  regletas:{file:'Regletas.html',key:'rg-lang',t:'g6'}
+  regletas:{file:'Regletas.html',key:'rg-lang',t:'g6'},
+  cuadrado:{file:'CuadradoSumas.html',key:'cs-lang',t:'g7'},
+  puente:{file:'PuenteLava.html',key:'pl-lang',t:'g8'}
 };
 const T={
   es:{title:['¡A ','ju','ga','r!'],sub:'Elige un juego y aprende mates jugando',play:'Jugar',back:'Inicio',
@@ -195,21 +223,27 @@ const T={
       g3:'Sumas con estrellas',d3:'Cuenta las estrellas y suma.',
       g4:'El tren de las bolas',d4:'Cuenta y suma las bolas del tren.',
       g5:'El ábaco',d5:'Lee y forma números con fichas.',
-      g6:'Las regletas',d6:'Lee y forma números hasta 100 con regletas de colores.'},
+      g6:'Las regletas',d6:'Lee y forma números hasta 100 con regletas de colores.',
+      g7:'El cuadrado de sumas',d7:'Encuentra el número que falta para sumar 20, 50 o 100.',
+      g8:'El puente de lava',d8:'Ordena los pasos para cruzar el puente sin caer a la lava.'},
   en:{title:["Let's",' pl','a','y!'],sub:'Pick a game and learn maths by playing',play:'Play',back:'Home',
       g1:'Play with euros',d1:'Coins and notes: pay and count money.',
       g2:'Chairs and dogs',d2:'Is there a chair for every puppy?',
       g3:'Star sums',d3:'Count the stars and add them up.',
       g4:'The bead train',d4:'Count and add the beads on the train.',
       g5:'The abacus',d5:'Read and build numbers with beads.',
-      g6:'Number rods',d6:'Read and build numbers up to 100 with coloured rods.'},
+      g6:'Number rods',d6:'Read and build numbers up to 100 with coloured rods.',
+      g7:'The sum square',d7:'Find the missing number to make 20, 50 or 100.',
+      g8:'The lava bridge',d8:'Put the steps in order to cross the bridge without falling into the lava.'},
   eu:{title:['Jo','la','s',' egin!'],sub:'Aukeratu joko bat eta ikasi matematika jolastuz',play:'Jolastu',back:'Hasiera',
       g1:'Euroekin jolastu',d1:'Txanponak eta billeteak: ordaindu eta zenbatu dirua.',
       g2:'Aulkiak eta txakurrak',d2:'Aulkirik ba al dago txakurkume guztientzat?',
       g3:'Batuketak izarrekin',d3:'Zenbatu izarrak eta batu.',
       g4:'Bolen trena',d4:'Zenbatu eta batu trenaren bolak.',
       g5:'Abakoa',d5:'Irakurri eta osatu zenbakiak fitxekin.',
-      g6:'Erregeletak',d6:'Irakurri eta osatu 100 arteko zenbakiak koloretako erregeletekin.'}
+      g6:'Erregeletak',d6:'Irakurri eta osatu 100 arteko zenbakiak koloretako erregeletekin.',
+      g7:'Batuketen karratua',d7:'Aurkitu falta den zenbakia 20, 50 edo 100 osatzeko.',
+      g8:'Labaren gaineko zubia',d8:'Ordenatu urratsak zubia zeharkatzeko, labara erori gabe.'}
 };
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const $=id=>document.getElementById(id);

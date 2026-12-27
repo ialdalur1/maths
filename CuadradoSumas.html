@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El cuadrado de sumas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fdeedb,#1f1a2e);--bg2:light-dark(#fff8ee,#2a2340);--ink:light-dark(#2b2140,#f5efff);--card:light-dark(#fff,#30284a);--soft:light-dark(#6b6080,#b9aed2);--acc:#ffb703;
+  --ok:light-dark(#1f7a4d,#5fd39a);--bad:light-dark(#c92a2f,#ff8a8d);--key:light-dark(#fbe6c8,#443963);
+}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:linear-gradient(var(--bg2),var(--bg)) fixed;color:var(--ink);font:17px/1.4 "Baloo 2",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:4px solid var(--acc);outline-offset:2px}
+</style>
+</head>
+<body>
+<!-- Botón para volver al inicio (index.html). Se oculta si el juego ya está abierto dentro del inicio. -->
+<style>
+.home-bar{padding:10px max(4vw,14px) 0;max-width:1240px;margin:0 auto}
+.home-btn{display:inline-flex;align-items:center;gap:8px;background:#ffb703;color:#23203a;text-decoration:none;border-radius:999px;padding:4px 18px 4px 6px;min-height:46px;font:800 18px/1 "Baloo 2",system-ui,sans-serif;box-shadow:0 3px 0 #c98a00}
+.home-btn:hover{filter:brightness(1.05)}
+.home-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #c98a00}
+.home-btn:focus-visible{outline:4px solid #2f6fe4;outline-offset:3px}
+.home-btn svg{width:34px;height:34px;flex:none}
+</style>
+<nav class="home-bar" id="homeBar"><a class="home-btn" href="index.html" target="_top"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#fff"/><path d="M8 17l8-7 8 7M11 15v8h10v-8" stroke="#23203a" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="homeTxt">Inicio</span></a></nav>
+<script>
+(function(){
+  if(window.top!==window){document.getElementById('homeBar').hidden=true;return}
+  var W={es:'Inicio',en:'Home',eu:'Hasiera'},el=document.getElementById('homeTxt');
+  function upd(){el.textContent=W[(document.documentElement.lang||'es').slice(0,2)]||W.es}
+  new MutationObserver(upd).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  document.addEventListener('DOMContentLoaded',upd);upd();
+})();
+</script>
+
+<style>
+header,.bar,.play{max-width:1240px;margin:auto;padding-inline:max(4vw,14px)}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding-block:14px 4px}
+h1{margin:0;font-size:clamp(30px,4.5vw,44px);line-height:1.05;font-weight:800}
+.sub{margin:2px 0 0;color:var(--soft)}
+.langs,.seg{display:flex;gap:4px;background:var(--card);padding:5px;border-radius:16px;box-shadow:0 2px 0 rgba(0,0,0,.08)}
+.langs button,.seg button{border:0;background:none;border-radius:12px;min-height:44px;padding:4px 14px;font-weight:700;line-height:1.15}
+.seg button{text-align:left}
+.seg b{display:block}.seg small,.pill small{font-size:14px;font-weight:500;color:var(--soft)}
+.langs [aria-pressed=true],.seg [aria-pressed=true]{background:var(--acc);color:#23203a}
+.seg [aria-pressed=true] small{color:#4a3200}
+.bar{display:flex;flex-wrap:wrap;gap:10px;padding-block:8px}
+.score{margin-left:auto;display:flex;gap:10px}
+.pill{background:var(--card);border-radius:16px;padding:5px 16px;text-align:center;line-height:1.1;box-shadow:0 2px 0 rgba(0,0,0,.08)}
+.pill b{display:block;font-size:24px}
+.play{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;padding-block:8px 32px;align-items:start}
+.panel{background:var(--card);border-radius:24px;padding:18px 22px;box-shadow:0 6px 0 rgba(0,0,0,.08)}
+.q{margin:0 0 14px;font-size:clamp(20px,2.2vw,25px);font-weight:700;line-height:1.2;text-align:center}
+
+/* Cuadrado: mitad superior = total; mitad inferior = dos sumandos */
+.square{--side:min(100%,440px);--line:light-dark(#2b2140,#f5efff);width:var(--side);aspect-ratio:1;margin:0 auto 6px;display:grid;grid-template:1fr 1fr/1fr 1fr;gap:5px;
+  background:var(--line);border:5px solid var(--line);border-radius:26px;overflow:hidden;container-type:inline-size}
+.cell{display:grid;place-items:center;font-size:28cqw;font-weight:800;line-height:1;min-height:0}
+.top{grid-column:1/-1;background:#ffb703;color:#23203a;font-size:38cqw}
+.low{background:var(--bg2)}
+.cell.miss{padding:4cqw;grid-template:minmax(0,1fr)/minmax(0,1fr)}
+.ans{width:100%;height:100%;min-height:0;text-align:center;font-size:24cqw;font-weight:800;line-height:1;border:4px dashed #2f6fe4;border-radius:16px;background:var(--card);padding:0}
+.top .ans{font-size:32cqw}
+.ans::placeholder{color:#2f6fe4;opacity:.7}
+.ans:focus-visible{outline-offset:-1px}
+.square.done .ans{border:4px solid var(--ok);color:var(--ok)}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pad button{min-height:56px;border:0;border-radius:14px;background:var(--key);font-size:25px;font-weight:800;box-shadow:0 3px 0 rgba(0,0,0,.14)}
+.pad button:active,.btn:active{transform:translateY(2px);box-shadow:none}
+.acts{margin-top:14px;display:flex}
+.btn{flex:1;min-height:54px;border:0;border-radius:14px;padding:0 20px;font-weight:800;font-size:20px;background:#1f7a4d;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.14)}
+.fb{min-height:2.8em;margin:12px 0 0;font-size:19px;font-weight:700;line-height:1.4;overflow-wrap:anywhere}
+.fb.ok{color:var(--ok)}.fb.bad{color:var(--bad)}
+.link{border:0;background:none;text-decoration:underline;color:var(--soft);min-height:44px;padding:0}
+@media(max-width:820px){.play{grid-template-columns:minmax(0,1fr);gap:10px}.score{margin-left:0}.panel{padding:14px}.square{--side:min(100%,260px)}.pad button{min-height:48px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+
+<header>
+  <div><h1 data-t="title"></h1><p class="sub" data-t="sub"></p></div>
+  <div class="langs" role="group" aria-label="Hizkuntza / Idioma / Language">
+    <button type="button" data-lang="eu" lang="eu">Euskara</button><button type="button" data-lang="es" lang="es">Castellano</button><button type="button" data-lang="en" lang="en">English</button>
+  </div>
+</header>
+<div class="bar">
+  <div class="seg" role="group" id="levels">
+    <button type="button" data-level="1"><b data-t="l1"></b><small data-t="l1d"></small></button>
+    <button type="button" data-level="2"><b data-t="l2"></b><small data-t="l2d"></small></button>
+    <button type="button" data-level="3"><b data-t="l3"></b><small data-t="l3d"></small></button>
+  </div>
+  <div class="score">
+    <div class="pill"><b id="sc">0</b><small data-t="score"></small></div>
+    <div class="pill"><b id="st">0</b><small data-t="streak"></small></div>
+  </div>
+</div>
+
+<main class="play">
+  <section class="panel">
+    <p class="q" data-t="q"></p>
+    <div class="square" id="square">
+      <div class="cell top" id="total"></div>
+      <div class="cell low" id="left"></div>
+      <div class="cell low" id="right"></div>
+    </div>
+  </section>
+  <section class="panel">
+    <div class="pad" id="pad"></div>
+    <div class="acts"><button class="btn" id="check" type="button" data-t="check"></button></div>
+    <p class="fb" id="fb" role="status"></p>
+    <button class="link" id="skip" type="button" data-t="skip"></button>
+  </section>
+</main>
+
+<script>
+{
+const T={
+ es:{title:'El cuadrado de sumas',sub:'Los dos números de abajo suman el de arriba',l1:'Nivel 1',l1d:'sumar 20',l2:'Nivel 2',l2d:'sumar 50',l3:'Nivel 3',l3d:'sumar 100',
+  score:'Aciertos',streak:'Racha',q:'¿Qué número falta?',check:'Comprobar',skip:'Otro cuadrado',ans:'Número que falta',del:'Borrar',
+  ok:'¡Muy bien! 🎉',bad:'¡Prueba otra vez!',few:'Te falta.',many:'Te has pasado.',empty:'Escribe un número.'},
+ en:{title:'The sum square',sub:'The two bottom numbers add up to the top one',l1:'Level 1',l1d:'make 20',l2:'Level 2',l2d:'make 50',l3:'Level 3',l3d:'make 100',
+  score:'Correct',streak:'Streak',q:'Which number is missing?',check:'Check',skip:'Another square',ans:'Missing number',del:'Delete',
+  ok:'Well done! 🎉',bad:'Try again!',few:'You need more.',many:'That is too many.',empty:'Type a number.'},
+ eu:{title:'Batuketen karratua',sub:'Beheko bi zenbakien batura goiko zenbakia da',l1:'1. maila',l1d:'20 osatu',l2:'2. maila',l2d:'50 osatu',l3:'3. maila',l3d:'100 osatu',
+  score:'Asmatuak',streak:'Segida',q:'Zein zenbaki falta da?',check:'Egiaztatu',skip:'Beste karratu bat',ans:'Falta den zenbakia',del:'Ezabatu',
+  ok:'Oso ondo! 🎉',bad:'Saiatu berriro!',few:'Gehiago behar da.',many:'Gehiegi da.',empty:'Idatzi zenbaki bat.'}
+};
+const TOTAL={1:20,2:50,3:100};   // número de arriba en cada nivel
+const $=id=>document.getElementById(id);
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const S={lang:store.get('cs-lang')||store.get('mates-lang')||'es',level:+store.get('cs-level'),nums:{},miss:'',score:0,streak:0,busy:false,timer:0,fb:null};
+if(!T[S.lang])S.lang='es';
+if(!TOTAL[S.level])S.level=1;
+const tr=k=>T[S.lang][k];
+const touch=matchMedia('(pointer:coarse)').matches;
+const ans=document.createElement('input');
+Object.assign(ans,{className:'ans',id:'ans',inputMode:'numeric',autocomplete:'off',maxLength:3,placeholder:'?'});
+
+function texts(){
+  document.documentElement.lang=S.lang;document.title=tr('title');
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=tr(e.dataset.t));
+  const press=(sel,k,v)=>document.querySelectorAll(sel).forEach(b=>b.setAttribute('aria-pressed',b.dataset[k]===String(v)));
+  press('.langs button','lang',S.lang);press('#levels button','level',S.level);
+  ans.setAttribute('aria-label',tr('ans'));$('pad').querySelector('[data-k=del]').setAttribute('aria-label',tr('del'));
+  showFb();
+}
+function setFb(keys,cls,pre=''){S.fb=keys&&{keys,cls,pre};showFb()}
+function showFb(){$('fb').textContent=S.fb?S.fb.pre+S.fb.keys.map(tr).join(' '):'';$('fb').className='fb '+(S.fb?S.fb.cls:'')}
+function focusAns(){if(!touch)ans.focus({preventScroll:true})}
+// Suma con el número escrito en su sitio, en el mismo orden que en el cuadrado
+function sumText(v){
+  const {left,right,total}={...S.nums,[S.miss]:v},sum=left+right;
+  return S.miss==='total'&&sum!==total?`${left} + ${right} ≠ ${total}. `:`${left} + ${right} = ${sum}. `;
+}
+
+function newRound(){
+  clearTimeout(S.timer);
+  const total=TOTAL[S.level];let n;
+  do n=1+Math.floor(Math.random()*(total-1));while(n===S.nums.left);
+  S.nums={total,left:n,right:total-n};S.miss=['total','left','right'][Math.floor(Math.random()*3)];S.busy=false;S.fb=null;
+  // Se escriben los tres números y en el hueco que falta va la casilla de respuesta
+  for(const k in S.nums){const c=$(k),m=k===S.miss;c.classList.toggle('miss',m);if(m)c.replaceChildren(ans);else c.textContent=S.nums[k]}
+  ans.value='';ans.readOnly=$('check').disabled=false;$('square').classList.remove('done');
+  texts();focusAns();
+}
+
+let ac=null;
+function tone(ok){try{ac=ac||new AudioContext();const t=ac.currentTime;(ok?[523,659,784]:[220,180]).forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),s=t+i*.12;o.frequency.value=f;o.type='triangle';g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(.12,s+.02);g.gain.exponentialRampToValueAtTime(.0001,s+.18);o.connect(g).connect(ac.destination);o.start(s);o.stop(s+.2)})}catch(e){}}
+function shake(el){el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake')}
+function submit(){
+  if(S.busy)return;
+  if(!ans.value){setFb(['empty'],'bad');focusAns();return}
+  const v=+ans.value,good=S.nums[S.miss];
+  if(v!==good){
+    S.streak=0;$('st').textContent=0;tone(false);
+    setFb([v<good?'few':'many','bad'],'bad',sumText(v));
+    shake($('square'));ans.value='';focusAns();
+    return;
+  }
+  S.busy=true;S.score++;S.streak++;$('sc').textContent=S.score;$('st').textContent=S.streak;tone(true);
+  ans.value=v;ans.readOnly=$('check').disabled=true;$('square').classList.add('done');
+  setFb(['ok'],'ok',sumText(v));
+  S.timer=setTimeout(newRound,2400);
+}
+
+$('pad').innerHTML=[1,2,3,4,5,6,7,8,9].map(d=>`<button type="button" data-k="${d}">${d}</button>`).join('')+'<button type="button" data-k="del">⌫</button><button type="button" data-k="0">0</button>';
+$('pad').addEventListener('click',e=>{const k=e.target.closest('button')?.dataset.k;if(!k||S.busy)return;
+  if(k==='del')ans.value=ans.value.slice(0,-1);else if(ans.value.length<ans.maxLength)ans.value+=k});
+ans.addEventListener('input',()=>{ans.value=ans.value.replace(/\D/g,'')});
+ans.addEventListener('keydown',e=>{if(e.key==='Enter')submit()});
+$('check').addEventListener('click',submit);
+$('skip').addEventListener('click',()=>{if(!S.busy){S.streak=0;$('st').textContent=0}newRound()});
+const pick=(sel,fn)=>document.querySelector(sel).addEventListener('click',e=>{const b=e.target.closest('button');if(b)fn(b.dataset)});
+pick('.langs',d=>{S.lang=d.lang;store.set('cs-lang',S.lang);texts()});
+pick('#levels',d=>{S.level=+d.level;store.set('cs-level',S.level);newRound()});
+newRound();
+}
+</script>
+</body>
+</html>

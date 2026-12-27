@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El puente de lava</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fdeedb,#1f1a2e);--bg2:light-dark(#fff8ee,#2a2340);--ink:light-dark(#2b2140,#f5efff);--card:light-dark(#fff,#30284a);--soft:light-dark(#6b6080,#b9aed2);--acc:#ffb703;
+  --ok:light-dark(#1f7a4d,#5fd39a);--bad:light-dark(#c92a2f,#ff8a8d);--key:light-dark(#fbe6c8,#443963);
+}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:linear-gradient(var(--bg2),var(--bg)) fixed;color:var(--ink);font:17px/1.4 "Baloo 2",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:4px solid var(--acc);outline-offset:2px}
+</style>
+</head>
+<body>
+<!-- Botón para volver al inicio (index.html). Se oculta si el juego ya está abierto dentro del inicio. -->
+<style>
+.home-bar{padding:10px max(4vw,14px) 0;max-width:1240px;margin:0 auto}
+.home-btn{display:inline-flex;align-items:center;gap:8px;background:#ffb703;color:#23203a;text-decoration:none;border-radius:999px;padding:4px 18px 4px 6px;min-height:46px;font:800 18px/1 "Baloo 2",system-ui,sans-serif;box-shadow:0 3px 0 #c98a00}
+.home-btn:hover{filter:brightness(1.05)}
+.home-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #c98a00}
+.home-btn:focus-visible{outline:4px solid #2f6fe4;outline-offset:3px}
+.home-btn svg{width:34px;height:34px;flex:none}
+</style>
+<nav class="home-bar" id="homeBar"><a class="home-btn" href="index.html" target="_top"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#fff"/><path d="M8 17l8-7 8 7M11 15v8h10v-8" stroke="#23203a" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="homeTxt">Inicio</span></a></nav>
+<script>
+(function(){
+  if(window.top!==window){document.getElementById('homeBar').hidden=true;return}
+  var W={es:'Inicio',en:'Home',eu:'Hasiera'},el=document.getElementById('homeTxt');
+  function upd(){el.textContent=W[(document.documentElement.lang||'es').slice(0,2)]||W.es}
+  new MutationObserver(upd).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  document.addEventListener('DOMContentLoaded',upd);upd();
+})();
+</script>
+
+<style>
+header,.bar,.play{max-width:1240px;margin:auto;padding-inline:max(4vw,14px)}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding-block:12px 2px}
+h1{margin:0;font-size:clamp(28px,4vw,40px);line-height:1.05;font-weight:800}
+.sub{margin:2px 0 0;color:var(--soft)}
+.langs,.seg{display:flex;gap:4px;background:var(--card);padding:5px;border-radius:16px;box-shadow:0 2px 0 rgba(0,0,0,.08)}
+.langs button,.seg button{border:0;background:none;border-radius:12px;min-height:44px;padding:4px 14px;font-weight:700;line-height:1.15}
+.seg button{text-align:left}
+.seg b{display:block}.seg small,.pill small{font-size:14px;font-weight:500;color:var(--soft)}
+.langs [aria-pressed=true],.seg [aria-pressed=true]{background:var(--acc);color:#23203a}
+.seg [aria-pressed=true] small{color:#4a3200}
+.bar{display:flex;flex-wrap:wrap;gap:10px;padding-block:8px}
+.score{margin-left:auto;display:flex;gap:10px}
+.pill{background:var(--card);border-radius:16px;padding:5px 16px;text-align:center;line-height:1.1;box-shadow:0 2px 0 rgba(0,0,0,.08)}
+.pill b{display:block;font-size:24px}
+
+.play{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;padding-block:4px 24px;align-items:stretch}
+.panel{background:var(--card);border-radius:24px;padding:14px;box-shadow:0 6px 0 rgba(0,0,0,.08)}
+
+/* Tablero */
+#board{display:block;width:100%;height:clamp(250px,47vh,520px);border-radius:16px;background:#d9380b}
+.blob{animation:glow 4s ease-in-out infinite alternate}
+@keyframes glow{from{opacity:.25}to{opacity:.8}}
+#walker{transition:transform .42s ease-in-out}
+#walker.snap{transition:none}
+#body{transition:transform .7s ease-in,opacity .7s ease-in}
+#body.fall{transform:scale(.1) rotate(200deg);opacity:0}
+#body.win{animation:hop .45s ease-in-out 4}
+@keyframes hop{50%{transform:scale(1.25)}}
+#splash{opacity:0}
+#splash.on{animation:splash 1s ease-out .45s}
+@keyframes splash{0%{opacity:1;transform:scale(.2)}100%{opacity:0;transform:scale(1.5)}}
+.pulse{animation:pulse 1.3s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pulse{50%{transform:scale(1.14)}}
+.fb{min-height:2.6em;display:grid;place-content:center;margin:6px 4px 0;font-size:20px;font-weight:700;line-height:1.3;text-align:center}
+.fb.ok{color:var(--ok)}.fb.bad{color:var(--bad)}
+
+/* Pasos */
+.steps{display:flex;flex-direction:column}
+.steps-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+h2{margin:0;font-size:23px;line-height:1.2}
+#count{font-weight:700;color:var(--soft)}
+.tip{margin:0 0 10px;color:var(--soft);font-size:16px;line-height:1.3}
+#zone{border-radius:18px;padding:10px;background:var(--bg2);border:3px dashed var(--soft);transition:border-color .15s,background .15s}
+#zone.over{border-color:var(--acc);background:var(--key)}
+#zone.out{border-color:var(--bad)}
+#slots{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+#slots li{position:relative;height:51px;border-radius:13px;background:color-mix(in srgb,var(--soft),transparent 84%);display:grid;place-items:center;font-weight:700;color:var(--soft)}
+#slots li.ins::before{content:"";position:absolute;left:-7px;top:-3px;bottom:-3px;width:6px;border-radius:3px;background:var(--acc);z-index:1}
+#slots li.end{box-shadow:0 0 0 4px var(--acc)}
+.chip{position:absolute;inset:0;width:100%;border:0;border-radius:13px;background:var(--c);color:#fff;display:grid;place-items:center;padding:0;touch-action:none;cursor:grab;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+.chip svg{width:34px;height:34px}
+.chip small{position:absolute;left:7px;top:2px;font-size:13px;font-weight:700;line-height:1.3}
+.chip.drag{opacity:.3}
+.chip.now{box-shadow:0 0 0 5px var(--acc);z-index:1}
+.chip.fail{box-shadow:0 0 0 5px var(--bad);z-index:1}
+.locked .chip,.locked .cmd{cursor:default}
+.acts{margin-top:auto;padding-top:14px;display:flex;flex-wrap:wrap;gap:10px}
+.btn{flex:1 1 150px;min-height:54px;border:0;border-radius:14px;padding:0 16px;font-weight:800;font-size:19px;background:#1f7a4d;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.2)}
+.btn.del{background:#b3261e}
+.btn:active{transform:translateY(2px);box-shadow:none}
+.btn:disabled{opacity:.45;cursor:default}
+.link{border:0;background:none;text-decoration:underline;color:var(--soft);min-height:44px;padding:0;align-self:flex-start}
+
+/* Los 4 botones de movimiento */
+#palette{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.cmd{display:flex;align-items:center;justify-content:center;gap:10px;min-height:70px;border:0;border-radius:18px;background:var(--c);color:#fff;font-weight:800;font-size:20px;line-height:1.1;touch-action:none;cursor:grab;box-shadow:0 4px 0 rgba(0,0,0,.25);padding:6px 10px}
+.cmd svg{width:42px;height:42px;flex:none}
+.cmd:hover{filter:brightness(1.08)}
+.locked .cmd{opacity:.5}
+[data-m=F]{--c:#1f7a4d}[data-m=B]{--c:#b5480a}[data-m=R]{--c:#2459c4}[data-m=L]{--c:#7a3fb0}
+.chip,.cmd,.ghost{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.ghost{position:fixed;left:0;top:0;width:66px;height:66px;margin:-33px 0 0 -33px;border-radius:16px;background:var(--c);color:#fff;display:grid;place-items:center;pointer-events:none;z-index:50;box-shadow:0 10px 22px rgba(0,0,0,.35)}
+.ghost svg{width:42px;height:42px}
+.ghost.trash{opacity:.65;outline:4px solid var(--bad)}
+@media(max-width:820px){
+  .play{grid-template-columns:minmax(0,1fr);gap:10px}.score{margin-left:0}
+  #board{height:clamp(200px,31vh,380px)}
+  #slots li{height:48px}
+  #palette{position:sticky;bottom:0;z-index:5;gap:8px;padding:8px 0;background:var(--bg)}
+  .cmd{flex-direction:column;gap:2px;font-size:15px;min-height:74px;padding:6px 2px}.cmd svg{width:32px;height:32px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+
+<header>
+  <div><h1 data-t="title"></h1><p class="sub" data-t="sub"></p></div>
+  <div class="langs" role="group" aria-label="Hizkuntza / Idioma / Language">
+    <button type="button" data-lang="eu" lang="eu">Euskara</button><button type="button" data-lang="es" lang="es">Castellano</button><button type="button" data-lang="en" lang="en">English</button>
+  </div>
+</header>
+<div class="bar">
+  <div class="seg" role="group" id="levels">
+    <button type="button" data-level="1"><b data-t="l1"></b><small data-t="l1d"></small></button>
+    <button type="button" data-level="2"><b data-t="l2"></b><small data-t="l2d"></small></button>
+    <button type="button" data-level="3"><b data-t="l3"></b><small data-t="l3d"></small></button>
+  </div>
+  <div class="score">
+    <div class="pill"><b id="sc">0</b><small data-t="score"></small></div>
+    <div class="pill"><b id="st">0</b><small data-t="streak"></small></div>
+  </div>
+</div>
+
+<main class="play" id="play">
+  <section class="panel">
+    <svg id="board" role="img"></svg>
+    <p class="fb" id="fb" role="status"></p>
+  </section>
+  <section class="panel steps">
+    <div class="steps-top"><h2 data-t="steps"></h2><span id="count"></span></div>
+    <p class="tip" data-t="tip"></p>
+    <div id="zone"><ol id="slots"></ol></div>
+    <div class="acts">
+      <button class="btn" id="run" type="button"></button>
+      <button class="btn del" id="clear" type="button" data-t="clear"></button>
+    </div>
+    <button class="link" id="skip" type="button" data-t="skip"></button>
+  </section>
+  <div id="palette" role="group"></div>
+</main>
+
+<script>
+{
+const T={
+ es:{title:'El puente de lava',sub:'Lleva a la persona hasta la bandera sin caer a la lava',l1:'Nivel 1',l1d:'hasta 5 pasos',l2:'Nivel 2',l2d:'de 5 a 10 pasos',l3:'Nivel 3',l3d:'de 10 a 20 pasos',
+  score:'Aciertos',streak:'Racha',steps:'Tus pasos',tip:'Arrastra aquí los botones de abajo. Para quitar un paso, arrástralo fuera. Cada giro es un cuarto de vuelta y cuenta como 1 paso.',
+  F:'Adelante',B:'Atrás',R:'Giro derecha',L:'Giro izquierda',moves:'Movimientos',run:'¡En marcha!',next:'Siguiente puente',clear:'Borrar todo',skip:'Otro puente',
+  board:'Puente sobre la lava visto desde arriba',start:'Piensa el camino: ¿hacia dónde mira la persona?',ok:'¡Muy bien! Has llegado a la meta 🎉',lava:'¡Has caído a la lava! 🔥 Has perdido. Cambia los pasos y prueba otra vez.',
+  short:'No has llegado a la bandera. Has perdido. ¡Prueba otra vez!',passed:'Tienes que terminar justo en la bandera. Has perdido. ¡Prueba otra vez!',empty:'Primero arrastra algún paso.',full:'No caben más pasos.'},
+ en:{title:'The lava bridge',sub:'Take the person to the flag without falling into the lava',l1:'Level 1',l1d:'up to 5 steps',l2:'Level 2',l2d:'5 to 10 steps',l3:'Level 3',l3d:'10 to 20 steps',
+  score:'Correct',streak:'Streak',steps:'Your steps',tip:'Drag the buttons below into this space. To remove a step, drag it outside. Each turn is a quarter turn and counts as 1 step.',
+  F:'Forward',B:'Back',R:'Turn right',L:'Turn left',moves:'Moves',run:'Go!',next:'Next bridge',clear:'Delete all',skip:'Another bridge',
+  board:'Bridge over lava seen from above',start:'Plan the way: which way is the person facing?',ok:'Well done! You reached the flag 🎉',lava:'You fell into the lava! 🔥 You lose. Change the steps and try again.',
+  short:'You did not reach the flag. You lose. Try again!',passed:'You must finish exactly on the flag. You lose. Try again!',empty:'Drag a step first.',full:'There is no room for more steps.'},
+ eu:{title:'Labaren gaineko zubia',sub:'Eraman pertsona banderaraino labara erori gabe',l1:'1. maila',l1d:'gehienez 5 urrats',l2:'2. maila',l2d:'5 eta 10 urrats artean',l3:'3. maila',l3d:'10 eta 20 urrats artean',
+  score:'Asmatuak',streak:'Segida',steps:'Zure urratsak',tip:'Arrastatu hona beheko botoiak. Urrats bat kentzeko, arrastatu kanpora. Biratze bakoitza bira-laurden bat da, eta urrats 1 balio du.',
+  F:'Aurrera',B:'Atzera',R:'Eskuinera biratu',L:'Ezkerrera biratu',moves:'Mugimenduak',run:'Abiatu!',next:'Hurrengo zubia',clear:'Ezabatu dena',skip:'Beste zubi bat',
+  board:'Labaren gaineko zubia, goitik ikusita',start:'Pentsatu bidea: norantz begira dago pertsona?',ok:'Oso ondo! Helmugara iritsi zara 🎉',lava:'Labara erori zara! 🔥 Galdu duzu. Aldatu urratsak eta saiatu berriro.',
+  short:'Ez zara banderara iritsi. Galdu duzu. Saiatu berriro!',passed:'Banderan bertan amaitu behar duzu. Galdu duzu. Saiatu berriro!',empty:'Lehenengo, arrastatu urratsen bat.',full:'Ez dago urrats gehiagorako lekurik.'}
+};
+/*GEN*/
+// min–max: movimientos permitidos; cada cuarto de giro cuenta como 1. max es también el número de huecos.
+// Siempre se puede llegar con max movimientos andando solo hacia delante, y nunca con menos de min.
+const LEVELS={1:{min:2,max:5,w:5,h:3},2:{min:5,max:10,w:6,h:4},3:{min:10,max:20,w:8,h:5}};
+const DX=[0,1,0,-1],DY=[-1,0,1,0];   // 0 arriba, 1 derecha, 2 abajo, 3 izquierda
+const rand=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const key=(x,y)=>x+','+y;
+// Aplica un movimiento: F adelante, B atrás (sin girar), R y L giran 90° en el sitio
+function move(p,m){
+  if(m==='R')return{...p,d:(p.d+1)%4};
+  if(m==='L')return{...p,d:(p.d+3)%4};
+  const s=m==='F'?1:-1;return{x:p.x+s*DX[p.d],y:p.y+s*DY[p.d],d:p.d};
+}
+// Longitud de la solución más corta (búsqueda en anchura)
+function shortest(cells,start,goal,moves='FBRL'){
+  const seen=new Set([key(start.x,start.y)+start.d]);let q=[start],n=0;
+  while(q.length){
+    const nx=[];
+    for(const p of q){
+      if(p.x===goal.x&&p.y===goal.y)return n;
+      for(const m of moves){const r=move(p,m),k=key(r.x,r.y);if(cells.has(k)&&!seen.has(k+r.d)){seen.add(k+r.d);nx.push(r)}}
+    }
+    q=nx;n++;
+  }
+  return Infinity;
+}
+// Camino al azar que nunca se toca a sí mismo
+function randomPath(w,h,len){
+  let x=rand(0,w-1),y=rand(0,h-1),d=rand(0,3);const path=[{x,y}],set=new Set([key(x,y)]);
+  while(path.length<len){
+    const opts=[0,1,2,3].filter(k=>{const a=x+DX[k],b=y+DY[k];
+      return a>=0&&b>=0&&a<w&&b<h&&!set.has(key(a,b))&&[0,1,2,3].filter(j=>set.has(key(a+DX[j],b+DY[j]))).length===1});
+    if(!opts.length)break;
+    d=opts.includes(d)&&Math.random()<.5?d:opts[rand(0,opts.length-1)];
+    x+=DX[d];y+=DY[d];path.push({x,y});set.add(key(x,y));
+  }
+  return path;
+}
+function makePuzzle(level){
+  const {min,max,w,h}=LEVELS[level],want=rand(min,max);
+  for(let i=0;;i++){
+    const path=randomPath(w,h,rand(2,max));
+    if(path.length<2)continue;
+    const cells=new Set(path.map(c=>key(c.x,c.y))),start={...path[0],d:rand(0,3)},goal=path[path.length-1];
+    const best=shortest(cells,start,goal),walk=shortest(cells,start,goal,'FRL');   // walk: sin usar Atrás
+    if(best>=min&&walk<=max&&(walk===want||i>1500))return{path,cells,start,goal,best,walk,w,h};
+  }
+}
+/*/GEN*/
+const ICON={
+  F:'<path d="M24 41V9M10 22 24 8l14 14"/>',B:'<path d="M24 7v32M10 26l14 14 14-14"/>',
+  R:'<path d="M8 34a15 15 0 0 1 30-2M29 25l9 10 7-11"/>',L:'<path d="M40 34a15 15 0 0 0-30-2M19 25l-9 10-7-11"/>'};
+const icon=m=>`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[m]}</svg>`;
+const $=id=>document.getElementById(id);
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+// state: edit (preparando), run (andando), lost, won
+const S={lang:store.get('pl-lang')||store.get('mates-lang')||'es',level:+store.get('pl-level'),pz:null,steps:[],state:'edit',runId:0,score:0,streak:0,fb:null};
+if(!T[S.lang])S.lang='es';
+if(!LEVELS[S.level])S.level=1;
+const tr=k=>T[S.lang][k];
+const maxSteps=()=>LEVELS[S.level].max;
+const canEdit=()=>S.state==='edit'||S.state==='lost';
+
+/* ---------- Textos ---------- */
+function texts(){
+  document.documentElement.lang=S.lang;document.title=tr('title');
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=tr(e.dataset.t));
+  const press=(sel,k,v)=>document.querySelectorAll(sel).forEach(b=>b.setAttribute('aria-pressed',b.dataset[k]===String(v)));
+  press('.langs button','lang',S.lang);press('#levels button','level',S.level);
+  $('board').setAttribute('aria-label',tr('board'));$('palette').setAttribute('aria-label',tr('moves'));
+  $('palette').querySelectorAll('.cmd').forEach(b=>b.lastElementChild.textContent=tr(b.dataset.m));
+  renderSteps();showFb();
+}
+function setFb(k,cls=''){S.fb={k,cls};showFb()}
+function showFb(){$('fb').textContent=tr(S.fb.k);$('fb').className='fb '+S.fb.cls}
+
+/* ---------- Tablero ---------- */
+const C=100;   // tamaño de una casilla en el dibujo
+function drawBoard(){
+  const {path,start,goal,cells,w,h}=S.pz;
+  const xs=path.map(c=>c.x),ys=path.map(c=>c.y),mid=a=>(Math.min(...a)+Math.max(...a)+1)/2;
+  const W=(w+2)*C,H=(h+2)*C;   // siempre queda una casilla de lava alrededor
+  $('board').setAttribute('viewBox',`${mid(xs)*C-W/2} ${mid(ys)*C-H/2} ${W} ${H}`);
+  let lava='';
+  for(let i=0;i<70;i++){const r=rand(18,75);
+    lava+=`<ellipse class="blob" cx="${rand(-900,1700)}" cy="${rand(-500,1000)}" rx="${r*1.5}" ry="${r*.7}" fill="${['#ff8a1f','#ffc23d','#a81c06'][i%3]}" opacity=".5" style="animation-delay:-${i%9}s"/>`}
+  let under='',top='';
+  path.forEach((c,i)=>{
+    const x=c.x*C,y=c.y*C,a=path[i-1]||c,b=path[i+1]||c,horiz=a.y===c.y&&b.y===c.y;
+    under+=`<rect x="${x}" y="${y+16}" width="100" height="100" fill="#4a1c0a"/>`;
+    top+=`<rect x="${x}" y="${y}" width="100" height="100" fill="#c98b4e"/>`;
+    for(let k=1;k<4;k++)top+=horiz?`<path d="M${x+k*25} ${y}v100" stroke="#a06a35" stroke-width="3"/>`:`<path d="M${x} ${y+k*25}h100" stroke="#a06a35" stroke-width="3"/>`;
+    // borde grueso donde acaba el puente y línea clara entre casillas para poder contarlas
+    [[x,y,100,0,0],[x+100,y,0,100,1],[x,y+100,100,0,2],[x,y,0,100,3]].forEach(([px,py,dx,dy,d])=>{
+      const open=cells.has(key(c.x+DX[d],c.y+DY[d]));
+      top+=`<path d="M${px} ${py}l${dx} ${dy}" stroke="${open?'#fff0d2':'#6b3a17'}" stroke-width="${open?5:9}" stroke-linecap="square"/>`});
+  });
+  const at=c=>`translate(${c.x*C+50} ${c.y*C+50})`;
+  $('board').innerHTML=`${lava}${under}${top}
+  <g transform="${at(start)}"><circle r="38" fill="none" stroke="#fff" stroke-width="6" stroke-dasharray="12 9"/></g>
+  <g transform="${at(goal)}"><g class="pulse"><circle r="40" fill="#fff"/><circle r="31" fill="#1f7a4d"/></g><path d="M-10 24V-24" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M-8-24 20-13-8-2z" fill="#ffd23f"/></g>
+  <g id="walker" class="snap">
+    <g id="splash" fill="#ffd23f"><circle r="16"/><circle cx="-42" cy="-20" r="11"/><circle cx="40" cy="-26" r="13"/><circle cx="-26" cy="38" r="12"/><circle cx="34" cy="34" r="9"/></g>
+    <g transform="scale(1.22)"><g id="body">
+      <path d="M-12-31 0-42l12 11" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+      <g fill="#23203a"><rect x="-17" y="-24" width="13" height="24" rx="6"/><rect x="4" y="-10" width="13" height="30" rx="6"/></g>
+      <rect x="-15" y="8" width="30" height="22" rx="8" fill="#ffb703" stroke="#23203a" stroke-width="3"/>
+      <g fill="#f2b98a" stroke="#23203a" stroke-width="3"><circle cx="-29" cy="-9" r="7"/><circle cx="29" cy="9" r="7"/></g>
+      <rect x="-32" y="-11" width="64" height="24" rx="12" fill="#2f6fe4" stroke="#23203a" stroke-width="3"/>
+      <path d="M-14-10Q0-36 14-10z" fill="#a32628" stroke="#23203a" stroke-width="3"/>
+      <circle cy="-1" r="16" fill="#e5383b" stroke="#23203a" stroke-width="3"/><circle cy="-1" r="3" fill="#fff"/>
+    </g>
+    </g>
+  </g>`;
+  resetWalker();
+}
+let angle=0,pos=null;
+function placeWalker(){$('walker').style.transform=`translate(${pos.x*C+50}px,${pos.y*C+50}px) rotate(${angle}deg)`}
+function resetWalker(){
+  pos={...S.pz.start};angle=pos.d*90;
+  const w=$('walker');w.classList.add('snap');$('body').setAttribute('class','snap');$('body').style.transition='none';$('splash').removeAttribute('class');
+  placeWalker();void w.getBoundingClientRect();w.classList.remove('snap');$('body').style.transition='';
+}
+
+/* ---------- Lista de pasos ---------- */
+function renderSteps(){
+  const n=S.steps.length,max=maxSteps();
+  $('slots').innerHTML=Array.from({length:max},(_,i)=>{const m=S.steps[i];
+    return `<li>${m?`<button type="button" class="chip" data-m="${m}" data-i="${i}" aria-label="${i+1}. ${tr(m)}"><small>${i+1}</small>${icon(m)}</button>`:i+1}</li>`}).join('');
+  $('count').textContent=`${n} / ${max}`;
+  buttons();
+}
+function buttons(){
+  $('run').textContent=tr(S.state==='won'?'next':'run');
+  $('run').disabled=S.state==='run';
+  $('clear').disabled=!canEdit()||!S.steps.length;
+  $('play').classList.toggle('locked',!canEdit());
+}
+// Todo cambio en la lista devuelve a la persona a la salida
+function edited(){
+  if(S.state==='lost'){S.state='edit';resetWalker()}
+  setFb('start');renderSteps();
+}
+function addStep(m,i=S.steps.length){
+  if(!canEdit())return;
+  if(S.steps.length>=maxSteps()){setFb('full','bad');return}
+  S.steps.splice(i,0,m);edited();
+}
+function focusChip(i){const c=$('slots').querySelectorAll('.chip');(c[Math.min(i,c.length-1)]||$('palette').firstElementChild).focus({preventScroll:true})}
+
+/* ---------- Arrastrar y soltar (ratón, dedo o lápiz) ---------- */
+let drag=null,justDragged=false;
+function dropIndex(x,y){   // null si está fuera del espacio de pasos
+  const z=$('zone').getBoundingClientRect();
+  if(x<z.left||x>z.right||y<z.top||y>z.bottom)return null;
+  let best=0,bd=Infinity;
+  [...$('slots').children].forEach((li,i)=>{const r=li.getBoundingClientRect(),d=Math.hypot(x-(r.left+r.width/2),(y-(r.top+r.height/2))*2);if(d<bd){bd=d;best=x>r.left+r.width/2?i+1:i}});
+  return Math.min(best,S.steps.length);
+}
+function clearMarks(){$('slots').querySelectorAll('.ins,.end').forEach(e=>e.classList.remove('ins','end'));$('zone').classList.remove('over','out')}
+function onDown(e){
+  const b=e.target.closest('.chip,.cmd');
+  if(!b||drag||!canEdit()||e.button>0||!e.isPrimary)return;
+  drag={id:e.pointerId,m:b.dataset.m,from:b.dataset.i===undefined?-1:+b.dataset.i,el:b,x:e.clientX,y:e.clientY,ghost:null};
+}
+function onMove(e){
+  if(!drag||e.pointerId!==drag.id)return;
+  if(!drag.ghost){
+    if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return;
+    const g=drag.ghost=document.createElement('div');g.className='ghost';g.dataset.m=drag.m;g.innerHTML=icon(drag.m);document.body.append(g);
+    if(drag.from>=0)drag.el.classList.add('drag');
+  }
+  drag.ghost.style.transform=`translate(${e.clientX}px,${e.clientY}px)`;
+  clearMarks();
+  const i=dropIndex(e.clientX,e.clientY),out=i===null;
+  $('zone').classList.add(out&&drag.from>=0?'out':'over');
+  drag.ghost.classList.toggle('trash',out&&drag.from>=0);
+  if(!out){const li=$('slots').children[i];if(li)li.classList.add(i<S.steps.length?'ins':'end')}
+}
+function onUp(e){
+  if(!drag||e.pointerId!==drag.id)return;
+  const d=drag;drag=null;
+  if(!d.ghost)return;
+  d.ghost.remove();d.el.classList.remove('drag');clearMarks();
+  justDragged=true;setTimeout(()=>justDragged=false);
+  if(e.type==='pointercancel'||!canEdit())return;
+  let i=dropIndex(e.clientX,e.clientY);
+  if(d.from<0){if(i!==null)addStep(d.m,i);return}
+  S.steps.splice(d.from,1);
+  if(i!==null){if(i>d.from)i--;S.steps.splice(i,0,d.m)}
+  edited();
+}
+document.addEventListener('pointerdown',onDown);
+window.addEventListener('pointermove',onMove);
+window.addEventListener('pointerup',onUp);
+window.addEventListener('pointercancel',onUp);
+document.addEventListener('dragstart',e=>e.preventDefault());
+// Sin arrastrar: pulsar un botón añade el paso al final; en la lista, Supr quita y las flechas mueven
+$('palette').innerHTML=[...'FBRL'].map(m=>`<button type="button" class="cmd" data-m="${m}">${icon(m)}<span></span></button>`).join('');
+$('palette').addEventListener('click',e=>{const b=e.target.closest('.cmd');if(b&&!justDragged)addStep(b.dataset.m)});
+$('slots').addEventListener('keydown',e=>{
+  const b=e.target.closest('.chip');if(!b||!canEdit())return;
+  const i=+b.dataset.i,j=i+({ArrowLeft:-1,ArrowRight:1}[e.key]||0);
+  if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();S.steps.splice(i,1);edited();focusChip(i)}
+  else if(j!==i&&j>=0&&j<S.steps.length){e.preventDefault();[S.steps[i],S.steps[j]]=[S.steps[j],S.steps[i]];edited();focusChip(j)}
+});
+
+/* ---------- Ejecutar ---------- */
+let ac=null;
+function tone(fs){try{ac=ac||new AudioContext();const t=ac.currentTime;fs.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),s=t+i*.12;o.frequency.value=f;o.type='triangle';g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(.12,s+.02);g.gain.exponentialRampToValueAtTime(.0001,s+.18);o.connect(g).connect(ac.destination);o.start(s);o.stop(s+.2)})}catch(e){}}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function run(){
+  if(S.state==='won'){newRound();return}
+  if(S.state==='run')return;
+  if(!S.steps.length){setFb('empty','bad');return}
+  const id=++S.runId,{cells,goal}=S.pz,atGoal=()=>pos.x===goal.x&&pos.y===goal.y;
+  resetWalker();S.state='run';S.fb={k:'start',cls:''};$('fb').textContent='';buttons();
+  $('board').scrollIntoView({block:'nearest',behavior:'smooth'});
+  let passed=false;
+  const chip=i=>$('slots').querySelector(`[data-i="${i}"]`);
+  $('slots').querySelectorAll('.fail').forEach(c=>c.classList.remove('fail'));
+  await wait(300);if(id!==S.runId)return;
+  for(let i=0;i<S.steps.length;i++){
+    const m=S.steps[i];chip(i).classList.add('now');
+    pos=move(pos,m);if(m==='R')angle+=90;if(m==='L')angle-=90;
+    placeWalker();tone([m==='F'||m==='B'?330:440]);
+    if(!cells.has(key(pos.x,pos.y))){
+      await wait(430);if(id!==S.runId)return;
+      $('body').setAttribute('class','fall');$('splash').setAttribute('class','on');
+      chip(i).classList.replace('now','fail');lose('lava');return;
+    }
+    passed=passed||atGoal();
+    await wait(560);if(id!==S.runId)return;
+    chip(i).classList.remove('now');
+  }
+  if(!atGoal()){lose(passed?'passed':'short');return}
+  S.state='won';S.score++;S.streak++;scores();setFb('ok','ok');tone([523,659,784,1047]);$('body').setAttribute('class','win');buttons();
+}
+function lose(why){S.state='lost';S.streak=0;scores();setFb(why,'bad');tone([300,220,150]);buttons()}
+function scores(){$('sc').textContent=S.score;$('st').textContent=S.streak}
+
+function newRound(){
+  S.runId++;S.state='edit';S.steps=[];S.fb={k:'start',cls:''};
+  S.pz=makePuzzle(S.level);drawBoard();texts();
+}
+$('run').addEventListener('click',run);
+$('clear').addEventListener('click',()=>{if(canEdit()){S.steps=[];edited()}});
+$('skip').addEventListener('click',()=>{if(S.state!=='won'){S.streak=0;scores()}newRound()});
+const pick=(sel,fn)=>document.querySelector(sel).addEventListener('click',e=>{const b=e.target.closest('button');if(b)fn(b.dataset)});
+pick('.langs',d=>{if(S.lang===d.lang)return;S.lang=d.lang;store.set('pl-lang',S.lang);const now=$('slots').querySelector('.now')?.dataset.i;texts();if(now)$('slots').querySelector(`[data-i="${now}"]`).classList.add('now')});
+pick('#levels',d=>{S.level=+d.level;store.set('pl-level',S.level);newRound()});
+newRound();
+}
+</script>
+</body>
+</html>
